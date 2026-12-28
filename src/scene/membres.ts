@@ -64,11 +64,11 @@ export function dessineBras(ctx: Ctx, flanc: Flanc, p: Pose, t: Teintes): void {
   const angle = Math.atan2(main.y - c.y, main.x - c.x);
   const biceps = Math.max(0, p.biceps * flanc);
   const muscle = entre(epaule, c, 0.55);
-  const rayon = BRAS * (0.5 + biceps * 0.62);
+  const rayon = BRAS * (0.5 + biceps * 0.95);
   const bosse = (marge: number, teinte: string): void => {
     if (biceps < 0.05) return;
     ctx.beginPath();
-    ctx.arc(muscle.x, muscle.y - biceps * 0.06, rayon + marge, 0, 7);
+    ctx.arc(muscle.x, muscle.y - biceps * 0.12, rayon + marge, 0, 7);
     ctx.fillStyle = teinte;
     ctx.fill();
   };
@@ -79,6 +79,14 @@ export function dessineBras(ctx: Ctx, flanc: Flanc, p: Pose, t: Teintes): void {
   bosse(0, t.peau);
   const bord = entre(epaule, c, biceps > 0.3 ? 0.2 : MANCHE);
   ligne(ctx, [epaule, bord], BRAS + 0.03, t.manche);
+  if (biceps > 0.5) {
+    // le pli du muscle
+    ctx.beginPath();
+    ctx.arc(muscle.x, muscle.y - biceps * 0.1, rayon * 0.55, -2.5, -0.9);
+    ctx.strokeStyle = ENCRE;
+    ctx.lineWidth = 0.045;
+    ctx.stroke();
+  }
   dessineMain(ctx, main, angle, flanc, p, 0, PAPIER);
 }
 

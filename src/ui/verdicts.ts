@@ -21,6 +21,8 @@ function titreDefaite(e: Etat, p: PhaseDe<'perdu'>): string {
   switch (p.cause) {
     case 'temps':
       return 'Trop tard';
+    case 'horsTour':
+      return 'Pas son tour';
     case 'cote':
       return `${p.joue ? NOMS_COUPS[p.joue.coup] : ''} du mauvais côté`;
     case 'doumeSurDoume':
@@ -38,15 +40,17 @@ function titreDefaite(e: Etat, p: PhaseDe<'perdu'>): string {
   }
 }
 
-/** Le coup joué, barré, à côté du coup qu'il fallait. */
+/** Le coup joué, barré, à côté du coup qu'il fallait (aucun, si ce n'était pas son tour). */
 function preuve(e: Etat, p: PhaseDe<'perdu'>): HTMLElement | null {
   if (!p.joue) return null;
   const mauvais = visuelTouche(p.joue.coup, p.joue.cote);
+  mauvais.classList.add('mauvais');
+  mauvais.tabIndex = -1;
+  if (p.cause === 'horsTour') return h('div', { class: 'preuve' }, mauvais);
   const bonCoup = p.cause === 'cote' ? p.joue.coup : 'ya';
   const bon = visuelTouche(bonCoup, coteAttendu(e, bonCoup));
-  mauvais.classList.add('mauvais');
   bon.classList.add('bon');
-  for (const b of [mauvais, bon]) b.tabIndex = -1;
+  bon.tabIndex = -1;
   return h('div', { class: 'preuve' }, mauvais, bon);
 }
 
@@ -114,7 +118,7 @@ function victoire(s: Session, p: PhaseDe<'victoire'>): HTMLElement {
 function malus(s: Session, p: PhaseDe<'malus'>): HTMLElement {
   const e = s.etat;
   const autres = e.joueurs.flatMap((j, i) => (i === p.vainqueur || j.absent ? [] : [i]));
-  const aMoi = s.moi === null || s.moi === p.vainqueur;
+  const aMoi = s.moi === null ? !e.joueurs[p.vainqueur]!.robot : s.moi === p.vainqueur;
   return h(
     'section',
     { class: 'ecran scinde' },

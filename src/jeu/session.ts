@@ -6,8 +6,10 @@ export interface Session {
   readonly etat: Etat;
   readonly chrono: Chrono | null;
   readonly enPause: boolean;
-  /** le siège de cet appareil ; null : un seul téléphone pour toute la table */
+  /** le siège de cet appareil ; null : un seul téléphone pour plusieurs humains */
   readonly moi: number | null;
+  /** tout se passe sur cet appareil : on peut arrêter le temps sans gêner personne */
+  readonly locale: boolean;
   /** peut arbitrer : NON, contestation, manche suivante */
   readonly arbitre: boolean;
   surVue: () => void;

@@ -1,11 +1,17 @@
+import { REGLES_DEFAUT, TEMPS_DEFAUT_MS } from '../jeu/reglages';
+import { nouvellePartie } from '../jeu/regles';
 import { bruits } from '../moteur/bruitages';
 import { JOIE, REPOS } from '../scene/poses';
 import type { Scene } from '../scene/scene';
 
 /** Montre les joueurs assis autour de la table, avant la partie. `centre` : le siège en bas. */
-export function montreTable(scene: Scene, joueurs: { nom: string; look: number }[], centre = 0): void {
+export function montreTable(
+  scene: Scene,
+  joueurs: { nom: string; look: number; robot?: boolean }[],
+  centre = 0,
+): void {
   const avant = scene.joueurs.length;
-  scene.peuple(joueurs.map((j) => ({ ...j, victoires: 0, malus: 0, elimine: false, absent: false })));
+  scene.peuple(nouvellePartie(joueurs, REGLES_DEFAUT, TEMPS_DEFAUT_MS).joueurs);
   scene.acteurs.forEach((a, i) => {
     a.prend(REPOS);
     a.humeur = 'calme';

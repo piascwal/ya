@@ -1,9 +1,9 @@
 import { commandeDe } from '../jeu/commandes';
 import { actifs } from '../jeu/regles';
 import type { Session } from '../jeu/session';
-import type { Action, Cote, Etat } from '../jeu/types';
+import type { Action, Cote, Coup, Etat } from '../jeu/types';
 import { garderAllume, vibre } from '../moteur/appareil';
-import { bruitCoup, bruits } from '../moteur/bruitages';
+import { bruits } from '../moteur/bruitages';
 import { ENCRE, COULEURS } from '../scene/palette';
 import { glypheMain } from '../scene/glyphes';
 import { presente, recoitBalle } from '../scene/mise-en-scene';
@@ -12,10 +12,18 @@ import { h, surAppui } from './dom';
 import { feuillePause } from './feuilles';
 import type { Navigation } from './navigation';
 import { Pouls } from './pouls';
+import { sonne } from './sons-partie';
 import { Touches } from './touches';
 import { candidats, ecranVerdict } from './verdicts';
 
 const PAS_DECOMPTE_MS = 650;
+/** Un doigt qui rebondit, ou qui quittait l'écran d'avant, ne doit pas compter comme un coup. */
+const REBOND_MS = 300;
+const REPRISE_MS = 600;
+/** Le choix du joueur s'affiche pendant que le gros plan du Caribou se retire. */
+const OUVERTURE_CHOIX_MS = 300;
+
+type PhaseCaribou = Extract<Etat['phase'], { t: 'caribou' }>;
 
 /** Déroule une partie à l'écran : écoute la session, met en scène, et propose les gestes possibles. */
 export function ouvrePartie(nav: Navigation, s: Session, retour: () => void): void {
@@ -32,9 +40,13 @@ class Partie {
   private readonly manche = h('span', { class: 'manche' });
   private deverrou: ReturnType<typeof setTimeout> | undefined;
   private decompte: ReturnType<typeof setTimeout>[] = [];
+  /** le dernier humain à avoir tenu le téléphone partagé */
+  private humain: number;
+  /** pas de coup avant cet instant */
+  private libreA = 0;
   private readonly clavier = (e: KeyboardEvent): void => this.frappe(e);
   private readonly cache = (): void => {
-    if (document.hidden && this.s.arbitre && this.s.moi === null) this.menu();
+    if (document.hidden && this.s.locale) this.menu();
   };
 
   constructor(
@@ -42,7 +54,8 @@ class Partie {
     private readonly s: Session,
     private readonly retour: () => void,
   ) {
-    this.touches = new Touches(s.etat.regles.bonCote, (coup, cote) => this.agis({ t: 'coup', coup, cote }));
+    this.humain = s.etat.joueurs.findIndex((j) => !j.robot);
+    this.touches = new Touches(s.etat.regles.bonCote, (coup, cote) => this.lance(coup, cote));
     const non = h('button', { class: 'non', onclick: () => this.arbitre() }, 'NON');
     this.jeu = h(
       'section',
@@ -72,16 +85,31 @@ class Partie {
   };
 
   private agis(a: Action): void {
+    this.libreA = performance.now() + REBOND_MS;
     this.s.agis(a);
+  }
+
+  /** Un coup un peu en avance sur la balle part à son arrivée ; hors de son tour, il part tout de suite. */
+  private lance(coup: Coup, cote: Cote | null): void {
+    const e = this.s.etat;
+    const enVol = e.phase.t === 'jeu' && this.aMoi(e.courant) ? (this.s.chrono?.attenteMs ?? 0) : 0;
+    const joue = (): void => this.agis({ t: 'coup', coup, cote });
+    if (enVol > 0) this.deverrou = setTimeout(joue, enVol);
+    else joue();
   }
 
   /** Le siège affiché en bas : le mien, ou celui de qui tient le téléphone. */
   private get centre(): number {
-    return this.s.moi ?? this.s.etat.courant;
+    return this.s.moi ?? this.humain;
   }
 
   private aMoi(qui: number): boolean {
-    return this.s.moi === null || this.s.moi === qui;
+    return this.s.moi === null ? !this.s.etat.joueurs[qui]!.robot : this.s.moi === qui;
+  }
+
+  /** Avec son propre appareil, on peut jouer à tout moment tant qu'on est debout : à ses risques. */
+  private get enLice(): boolean {
+    return this.s.moi !== null && !this.s.etat.joueurs[this.s.moi]!.elimine;
   }
 
   vue(): void {
@@ -90,11 +118,13 @@ class Partie {
     this.pouls.regle(this.s.chrono, this.s.enPause);
     if (avant?.tour === e.tour) return this.arme();
     this.avant = e;
+    if (this.aMoi(e.courant)) this.humain = e.courant;
+    if (avant?.phase.t === 'perdu') this.libreA = performance.now() + REPRISE_MS;
     if (avant?.phase !== e.phase || e.phase.t === 'jeu') this.ecran(e);
     const { scene } = this.nav;
     scene.chrono = () => this.pouls.part();
     presente(scene, avant, e, this.centre);
-    this.sons(avant, e);
+    sonne(scene, avant, e);
     this.arme();
   }
 
@@ -127,17 +157,32 @@ class Partie {
 
   private bas(e: Etat): HTMLElement {
     const p = e.phase;
-    if (p.t === 'jeu') {
-      this.touches.adapte(e, e.joueurs[this.centre]!.malus, this.aMoi(e.courant));
-      return this.touches.el;
-    }
+    const hauteur = this.jeu.lastElementChild!.clientHeight;
     this.panneau.replaceChildren();
     this.panneau.className = 'pied';
+    const enScene = p.t === 'cible' && this.enScene();
+    // le panneau vide garde sa place : la table ne bouge pas sous le gros plan
+    this.panneau.style.minHeight = enScene ? `${hauteur}px` : '';
+    this.jeu.classList.toggle('gros-plan', enScene);
+    if (enScene) return this.panneau;
+    const attendLaCible = p.t === 'cible' && this.enLice && !this.aMoi(p.lanceur);
+    if (p.t === 'jeu' || attendLaCible) {
+      this.touches.adapte(e, e.joueurs[this.centre]!.malus, p.t === 'jeu' && this.aMoi(e.courant));
+      return this.touches.el;
+    }
     if (p.t === 'decompte') this.compte();
     else if (p.t === 'caribou') this.mains(p);
     else if (p.t === 'cible' && this.aMoi(p.lanceur))
       this.panneau.append(choixJoueur(candidats(e, actifs(e)), (qui) => this.agis({ t: 'cible', qui })));
     return this.panneau;
+  }
+
+  /** Pendant le gros plan du Caribou, rien à toucher : le choix arrive quand il se referme. */
+  private enScene(): boolean {
+    const reste = (this.s.chrono?.attenteMs ?? 0) - OUVERTURE_CHOIX_MS;
+    if (reste <= 0) return false;
+    this.decompte.push(setTimeout(() => this.ecran(this.s.etat), reste));
+    return true;
   }
 
   private compte(): void {
@@ -151,69 +196,51 @@ class Partie {
     );
   }
 
-  /** Les voisins du lanceur : chacun lève la main qui le touche. */
-  private mains(p: Extract<Etat['phase'], { t: 'caribou' }>): void {
+  /** Les voisins du lanceur lèvent la main qui le touche. Sur son propre appareil, à chacun de savoir. */
+  private mains(p: PhaseCaribou): void {
     this.panneau.className = 'touches';
     const e = this.s.etat;
-    const touche = (cote: Cote, qui: number, ok: boolean): void => {
-      if (!this.aMoi(qui)) return;
+    const { moi } = this.s;
+    const touche = (cote: Cote, texte: string, ok: boolean): void => {
+      const classe = moi === null ? 'touche' : 'touche seule';
       const el = h(
         'button',
-        {
-          class: this.s.moi === null ? 'touche' : 'touche seule',
-          'data-coup': 'caribou',
-          style: 'height:132px',
-        },
+        { class: classe, 'data-coup': 'caribou', style: 'height:132px' },
         glypheMain(cote === 'G', 112),
-        h('span', {}, this.s.moi === null ? e.joueurs[qui]!.nom : 'Lève la main'),
+        h('span', {}, texte),
       );
       el.disabled = ok;
-      surAppui(el, () => !el.disabled && this.agis({ t: 'main', cote }));
+      surAppui(el, () => !el.disabled && this.main(p, cote));
       this.panneau.append(el);
     };
-    touche('G', p.gauche, p.okG);
-    touche('D', p.droite, p.okD);
+    if (moi !== null) {
+      if (!this.enLice || moi === p.lanceur) return;
+      const cote = this.maMain(p);
+      touche(cote, 'Lève la main', (moi === p.gauche && p.okG) || (moi === p.droite && p.okD));
+      return;
+    }
+    if (this.aMoi(p.gauche)) touche('G', e.joueurs[p.gauche]!.nom, p.okG);
+    if (this.aMoi(p.droite)) touche('D', e.joueurs[p.droite]!.nom, p.okD);
   }
 
-  /** Les touches s'arment à l'arrivée de la balle, pour qui doit jouer. */
+  /** Arme les touches : tout le temps sur son propre appareil, à l'arrivée de la balle s'il est partagé. */
   private arme(): void {
     clearTimeout(this.deverrou);
-    const e = this.s.etat;
-    const monTour = e.phase.t === 'jeu' && this.aMoi(e.courant);
-    const pret = monTour && !this.s.enPause;
+    const { t } = this.s.etat.phase;
+    const monTour = t === 'jeu' && this.aMoi(this.s.etat.courant);
+    const peut = this.s.moi === null ? monTour : this.enLice && (t === 'jeu' || t === 'cible');
     this.touches.arme(false);
-    this.touches.eteint(!monTour);
-    if (pret) this.deverrou = setTimeout(() => this.touches.arme(true), this.s.chrono?.attenteMs ?? 0);
-  }
-
-  private sons(avant: Etat | null, e: Etat): void {
-    const p = e.phase;
-    if (e.vol && e.vol !== avant?.vol && p.t === 'jeu') {
-      const { de, coup, sens } = e.vol;
-      const droite = -Math.sin(this.nav.scene.place(de).angle) * sens > 0;
-      return bruitCoup(coup, droite, de);
-    }
-    if (p.t === 'caribou' && avant?.phase.t === 'jeu') bruitCoup('caribou', true, e.courant);
-    else if (p.t === 'caribou') bruits.main();
-    else if (p.t === 'cible') {
-      bruits.scelle();
-      vibre([40, 30, 60]);
-    } else if (p.t === 'perdu') {
-      bruits.chute();
-      this.nav.scene.surImpact = () => {
-        bruits.ecrasement();
-        vibre([60, 40, 60]);
-      };
-    } else if (p.t === 'victoire' || p.t === 'fin') {
-      bruits.victoire();
-      this.nav.scene.particules.confettis(innerWidth, innerHeight, p.t === 'fin' ? 160 : 90);
-      vibre([30, 20, 30, 20, 60]);
-    }
+    this.touches.eteint(!peut);
+    if (!peut || this.s.enPause) return;
+    const balle = this.s.moi === null || t === 'cible' ? (this.s.chrono?.attenteMs ?? 0) : 0;
+    const attente = Math.max(balle, this.libreA - performance.now());
+    if (attente <= 0) this.touches.arme(true);
+    else this.deverrou = setTimeout(() => this.touches.arme(true), attente);
   }
 
   private designe(ev: PointerEvent): void {
     const e = this.s.etat;
-    if (e.phase.t !== 'cible' || !this.aMoi(e.phase.lanceur)) return;
+    if (e.phase.t !== 'cible' || !this.aMoi(e.phase.lanceur) || this.nav.scene.sceau) return;
     const qui = this.nav.scene.sous(ev.clientX, ev.clientY, actifs(e));
     if (qui !== null) this.agis({ t: 'cible', qui });
   }
@@ -257,13 +284,19 @@ class Partie {
     const c = commandeDe(e.code);
     if (!c) return;
     const p = this.s.etat.phase;
-    if (p.t === 'jeu') this.touches.frappe(c.coup, c.cote);
+    if (p.t === 'jeu' || p.t === 'cible') this.touches.frappe(c.coup, c.cote);
     else if (p.t === 'caribou' && c.coup === 'ya' && c.cote) this.main(p, c.cote);
   }
 
-  private main(p: Extract<Etat['phase'], { t: 'caribou' }>, cote: Cote): void {
-    // à plusieurs téléphones, une flèche quelconque lève la seule main qu'on a
-    const mien: Cote = this.s.moi === null ? cote : this.s.moi === p.gauche ? 'G' : 'D';
-    if (this.aMoi(mien === 'G' ? p.gauche : p.droite)) this.agis({ t: 'main', cote: mien });
+  /** La main qui touche le lanceur ; n'importe laquelle pour qui n'est pas son voisin. */
+  private maMain(p: PhaseCaribou): Cote {
+    return this.s.moi === p.droite ? 'D' : 'G';
+  }
+
+  private main(p: PhaseCaribou, voulu: Cote): void {
+    if (performance.now() < this.libreA) return;
+    if (this.s.moi === null) {
+      if (this.aMoi(voulu === 'G' ? p.gauche : p.droite)) this.agis({ t: 'main', cote: voulu });
+    } else if (this.enLice && this.s.moi !== p.lanceur) this.agis({ t: 'main', cote: this.maMain(p) });
   }
 }

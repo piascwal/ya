@@ -11,7 +11,7 @@ type Ctx = CanvasRenderingContext2D;
 export const POLICE_NOM = (px: number): string => `800 ${px}px 'Anybody Variable', sans-serif`;
 
 export function dessineActeur(ctx: Ctx, a: Acteur, p: Place, j: Joueur, balle: Point, t: number): void {
-  const s = p.taille * (j.elimine ? 0.8 : 1);
+  const s = p.taille * (j.elimine ? 0.8 : 1) * (1 + a.pose.grand);
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.globalAlpha = 0.18;
@@ -34,7 +34,7 @@ export function dessineActeur(ctx: Ctx, a: Acteur, p: Place, j: Joueur, balle: P
   ctx.restore();
 }
 
-/** Le prénom sous les pieds, avec le palier de malus s'il y en a un. */
+/** Le prénom sous les pieds (étiquette claire pour un robot), avec le palier de malus s'il y en a un. */
 export function dessineEtiquette(ctx: Ctx, p: Place, j: Joueur): void {
   const px = borne(p.taille * 0.24, 10, 17);
   ctx.save();
@@ -46,11 +46,11 @@ export function dessineEtiquette(ctx: Ctx, p: Place, j: Joueur): void {
   const l = ctx.measureText(texte).width + px * 1.1;
   const h = px * 1.6;
   const y = p.y + h * 0.75;
-  ctx.fillStyle = ENCRE;
+  ctx.fillStyle = j.robot ? PAPIER : ENCRE;
   ctx.beginPath();
   ctx.roundRect(p.x - l / 2, y - h / 2, l, h, h * 0.3);
   ctx.fill();
-  ctx.fillStyle = PAPIER;
+  ctx.fillStyle = j.robot ? ENCRE : PAPIER;
   ctx.fillText(texte, p.x, y + px * 0.06);
   if (j.malus > 0) {
     ctx.fillStyle = COULEURS.caribou;

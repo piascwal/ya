@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Meneur } from '../src/jeu/meneur';
-import { DUREE_DECOMPTE_MS, DUREE_VOL_MS, REGLES_DEFAUT } from '../src/jeu/reglages';
+import { DUREE_APPEL_CARIBOU_MS, DUREE_DECOMPTE_MS, DUREE_VOL_MS, REGLES_DEFAUT } from '../src/jeu/reglages';
 import { nouvellePartie } from '../src/jeu/regles';
 
 const TEMPS_MS = 1000;
@@ -43,7 +43,7 @@ it('la première main d’un Caribou ne rend pas de temps', () => {
   m.agis({ t: 'coup', coup: 'caribou', cote: null });
   vi.advanceTimersByTime(1000);
   m.agis({ t: 'main', cote: 'G' });
-  vi.advanceTimersByTime(350);
+  vi.advanceTimersByTime(DUREE_APPEL_CARIBOU_MS);
   expect(m.etat.phase).toMatchObject({ t: 'perdu', cause: 'main', qui: [0] });
 });
 

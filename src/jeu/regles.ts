@@ -46,13 +46,20 @@ export function faute(e: Etat, coup: Coup, cote: Cote | null): Cause | null {
 }
 
 export function nouvellePartie(
-  joueurs: { nom: string; look: number }[],
+  joueurs: { nom: string; look: number; robot?: boolean }[],
   regles: Regles,
   tempsMs: number,
 ): Etat {
   return {
     tour: 0,
-    joueurs: joueurs.map((j) => ({ ...j, victoires: 0, malus: 0, elimine: false, absent: false })),
+    joueurs: joueurs.map((j) => ({
+      ...j,
+      victoires: 0,
+      malus: 0,
+      elimine: false,
+      absent: false,
+      robot: j.robot === true,
+    })),
     sens: 1,
     courant: 0,
     manche: 1,
@@ -155,7 +162,7 @@ function suite(e: Etat, pourGagner: number): Partial<Etat> | null {
   return { phase: { t: distribue ? 'malus' : 'bilan', vainqueur: p.vainqueur } };
 }
 
-const enManche = (e: Etat): boolean =>
+export const enManche = (e: Etat): boolean =>
   e.phase.t === 'jeu' || e.phase.t === 'caribou' || e.phase.t === 'cible';
 const estActif = (e: Etat, i: number): boolean => e.joueurs[i]?.elimine === false;
 
@@ -176,6 +183,8 @@ function changement(e: Etat, a: Action, pourGagner: number): Partial<Etat> | nul
       };
     case 'temps':
       return tempsEcoule(e);
+    case 'horsTour':
+      return enManche(e) && estActif(e, a.qui) ? perd(e, [a.qui], 'horsTour', a.joue) : null;
     case 'non':
       return enManche(e) && estActif(e, a.qui) ? perd(e, [a.qui], 'non') : null;
     case 'conteste':
@@ -223,7 +232,7 @@ export function depart(e: Etat, qui: number): Etat {
 export function arrivee(e: Etat, qui: number | null, nouveau: Pick<Joueur, 'nom' | 'look'>): Etat {
   const joueurs =
     qui === null
-      ? [...e.joueurs, { ...nouveau, victoires: 0, malus: 0, elimine: true, absent: false }]
+      ? [...e.joueurs, { ...nouveau, victoires: 0, malus: 0, elimine: true, absent: false, robot: false }]
       : e.joueurs.map((j, i) => (i === qui ? { ...j, absent: false } : j));
   return { ...e, tour: e.tour + 1, joueurs };
 }

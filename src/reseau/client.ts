@@ -26,6 +26,7 @@ const CLE = ((): string => {
 export class Client implements Session {
   readonly role = 'client';
   readonly arbitre = false;
+  readonly locale = false;
   joueurs: Assis[] = [];
   moi = 0;
   enJeu = false;

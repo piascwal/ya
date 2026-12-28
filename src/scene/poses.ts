@@ -27,6 +27,8 @@ export interface Pose {
   /** biceps gonflé du Doumé, de -1 (bras gauche) à 1 (bras droit) */
   biceps: number;
   tourne: number;
+  /** le personnage grossit le temps d'un coup, pour qu'on ne voie que lui */
+  grand: number;
 }
 
 export const REPOS: Pose = {
@@ -46,6 +48,7 @@ export const REPOS: Pose = {
   plat: 0,
   biceps: 0,
   tourne: 0,
+  grand: 0,
 };
 
 export const CLES_POSE = Object.keys(REPOS) as (keyof Pose)[];
@@ -93,13 +96,14 @@ const GESTES: Record<Coup, Geste> = {
       accroupi: 0.14,
     },
   },
-  // le bras du côté de l'arrivée fait mur, l'autre poing sur la hanche
+  // le bras du côté de l'arrivée fait mur : coude à l'épaule, avant-bras dressé, biceps gonflé
   doume: {
     elan: {
       ...REPOS,
-      dx: 0.7,
-      dy: 0.56,
-      pliD: -0.2,
+      dx: 0.62,
+      dy: 0.72,
+      pliD: -0.3,
+      grand: 0.12,
       gx: -0.4,
       gy: 0.4,
       pliG: 0.5,
@@ -111,10 +115,11 @@ const GESTES: Record<Coup, Geste> = {
       gx: -0.38,
       gy: 0.4,
       pliG: 0.62,
-      dx: 0.78,
-      dy: -0.68,
+      dx: 0.92,
+      dy: -0.62,
       pliD: 0.95,
       biceps: 1,
+      grand: 0.35,
       fente: 0.7,
       accroupi: 0.06,
       penche: 0.06,

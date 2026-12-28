@@ -30,6 +30,13 @@ export function lookDe(graine: number): Look {
   };
 }
 
+const ANTENNE = 1;
+const LOOKS_ROBOTS = Array.from({ length: NB_LOOKS }, (_, g) => g).filter(
+  (g) => lookDe(g).coiffe === ANTENNE,
+);
+/** Les robots ont tous une antenne ; le pas de 5 mélange couleurs et silhouettes. */
+export const lookRobot = (i: number): number => LOOKS_ROBOTS[(i * 5) % LOOKS_ROBOTS.length]!;
+
 type Ctx = CanvasRenderingContext2D;
 
 /** Remplit et cerne le tracé en cours. */
@@ -62,7 +69,7 @@ const HAUT = -0.62;
 export function dessineCoiffe(ctx: Ctx, l: Look, trait: number): void {
   ctx.beginPath();
   switch (l.coiffe) {
-    case 1: // antenne
+    case ANTENNE:
       ctx.moveTo(0, HAUT + 0.1);
       ctx.lineTo(0.06, HAUT - 0.24);
       ctx.strokeStyle = ENCRE;

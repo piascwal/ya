@@ -1,6 +1,6 @@
 import { lienInvitation } from '@piascwal/lan-kit';
 import qrcode from 'qrcode-generator';
-import { JOUEURS_MIN } from '../jeu/reglages';
+import { JOUEURS_MAX, JOUEURS_MIN } from '../jeu/reglages';
 import type { Client } from '../reseau/client';
 import type { Hote } from '../reseau/hote';
 import { bruits } from '../moteur/bruitages';
@@ -51,6 +51,25 @@ function invitation(hote: Hote): HTMLElement {
   );
 }
 
+/** Compléter la table avec des robots. */
+function reglageRobots(hote: Hote): { el: HTMLElement; montre: () => void } {
+  const nombre = h('output', {});
+  const moins = boutonRond('moins', 'Retirer un bot', () => hote.retireRobot());
+  const plus = boutonRond('plus', 'Ajouter un bot', () => hote.ajouteRobot());
+  const montre = (): void => {
+    nombre.textContent = String(hote.nbRobots);
+    moins.disabled = hote.nbRobots === 0;
+    plus.disabled = hote.joueurs.length >= JOUEURS_MAX;
+  };
+  const el = h(
+    'div',
+    { class: 'option robots large' },
+    'Bots',
+    h('div', { class: 'compteur' }, moins, nombre, plus),
+  );
+  return { el, montre };
+}
+
 /** La table avant la partie : l'hôte invite, place les joueurs et lance ; les autres attendent. */
 export function ouvreSalon(nav: Navigation, r: Hote | Client): void {
   const { scene } = nav;
@@ -72,6 +91,8 @@ export function ouvreSalon(nav: Navigation, r: Hote | Client): void {
     r.lance(prefs.regles, prefs.tempsMs);
     enPartie();
   });
+  const hote = r.role === 'hote' ? r : null;
+  const robots = hote && reglageRobots(hote);
   const montre = (): void => {
     if (garde) {
       // l'hôte a ramené tout le monde au salon
@@ -81,16 +102,16 @@ export function ouvreSalon(nav: Navigation, r: Hote | Client): void {
     if (r.role === 'client' && r.enJeu) return enPartie();
     const avant = scene.joueurs.length;
     montreTable(scene, r.joueurs, r.moi);
+    robots?.montre();
     jouer.disabled = r.joueurs.length < JOUEURS_MIN;
     if (r.joueurs.length > avant) {
       bruits.main();
       fete(scene, r.joueurs.length - 1);
     }
   };
-  const hote = r.role === 'hote' ? r : null;
   if (hote) permutable(scene, place, (a, b) => hote.echange(a, b));
   const pied = hote
-    ? h('div', { class: 'pied' }, invitation(hote), jouer)
+    ? h('div', { class: 'pied' }, invitation(hote), robots!.el, jouer)
     : h('p', { class: 'etat-reseau' }, 'L’hôte va lancer la partie');
   nav.affiche(
     h(

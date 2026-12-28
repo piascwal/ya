@@ -61,7 +61,7 @@
     font-size: min(22vw, 37dvh);
   }
   .scinde .liste {
-    max-height: 48dvh;
+    max-height: calc(100dvh - 250px);
   }
 }
 
@@ -115,10 +115,26 @@ input::placeholder {
   color: inherit;
   opacity: 0.45;
 }
-.ajoute {
-  height: 58px;
+.ajouts {
   display: grid;
-  place-items: center;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  align-self: center;
+}
+.ajouts[hidden] {
+  display: none;
+}
+.ajoute {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  text-transform: uppercase;
   box-shadow: inset 0 0 0 3px var(--encre);
 }
 .large {

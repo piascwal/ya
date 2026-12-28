@@ -13,6 +13,7 @@ import { NB_LOOKS } from '../scene/looks';
 export interface Profil {
   nom: string;
   look: number;
+  robot?: boolean;
 }
 
 export const lookHasard = (): number => Math.floor(Math.random() * NB_LOOKS);
@@ -31,7 +32,11 @@ export const estProfil = (v: unknown): v is Profil => {
   );
 };
 const estEquipe = (v: unknown): v is Profil[] =>
-  Array.isArray(v) && v.length >= JOUEURS_MIN && v.length <= JOUEURS_MAX && v.every(estProfil);
+  Array.isArray(v) &&
+  v.length >= JOUEURS_MIN &&
+  v.length <= JOUEURS_MAX &&
+  v.every(estProfil) &&
+  v.some((p) => !p.robot);
 const sontRegles = (v: unknown): v is Regles =>
   typeof v === 'object' &&
   v !== null &&

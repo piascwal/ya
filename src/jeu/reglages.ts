@@ -42,15 +42,17 @@ export const NOMS_COUPS: Record<Coup, string> = {
 /** Trajet de la balle : le joueur suivant ne peut jouer qu'à son arrivée. */
 export const DUREE_VOL_MS: Record<Coup, number> = {
   ya: 280,
-  doume: 300,
+  // la balle tombe sur l'avant-bras, s'y arrête, puis repart
+  doume: 660,
   ouzbeb: 460,
   feu: 640,
   caribou: 420,
 };
 
 export const DUREE_DECOMPTE_MS = 2600;
-export const DUREE_APPEL_CARIBOU_MS = 350;
-export const DUREE_SCELLE_MS = 1100;
+export const DUREE_APPEL_CARIBOU_MS = 600;
+/** Le gros plan du Caribou scellé, avant que le lanceur ne choisisse. */
+export const DUREE_SCELLE_MS = 2700;
 
 /** Temps d'animation avant que le chronomètre du tour ne parte. */
 export function preambuleMs(e: Etat): number {

@@ -6,16 +6,25 @@ import { Fond } from './fond';
 import { borne, plusProche, sortieCubique } from './geometrie';
 import { dessineActeur, dessineEtiquette, dessineFleche } from './habillage';
 import { lookDe } from './looks';
+import { dessineLien, DUREE_LIEN_MS, mainEcran } from './lien';
 import { ENCRE, PAPIER } from './palette';
 import { Particules } from './particules';
 import { Piste } from './piste';
 import { ESQUIVE } from './poses';
+import type { Sceau } from './sceau';
 import type { Vedette } from './vedette';
 
 const DPR_MAX = 2;
 const IMAGE_MAX_S = 0.05;
 const NOMS_TOUS_MAX = 9;
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** Une main levée, liée aux bois du lanceur d'un Caribou. */
+interface Lien {
+  lanceur: number;
+  voisin: number;
+  debut: number;
+}
 
 interface Voyage {
   de: number;
@@ -36,11 +45,15 @@ export class Scene {
   /** élément de la page qui réserve la place de la table ; null : pas de table */
   zone: HTMLElement | null = null;
   vedette: Vedette | null = null;
+  /** le gros plan du Caribou, par-dessus la table */
+  sceau: Sceau | null = null;
+  liens: Lien[] = [];
   /** personnages désignables, marqués d'une flèche */
   cibles: number[] = [];
   avecNoms = true;
   surArrivee: (v: Vol) => void = () => {};
   surImpact: () => void = () => {};
+  surScelle: () => void = () => {};
   /** part du temps écoulée à cet instant, ou null */
   chrono: () => number | null = () => null;
 
@@ -83,23 +96,25 @@ export class Scene {
   }
 
   /** Tourne la table pour amener un siège en bas de l'écran, au plus court. */
-  regarde(siege: number, duree: number): void {
+  regarde(siege: number, duree: number, retard = 0): void {
     const n = this.joueurs.length || 1;
     const de = this.camera(performance.now());
-    this.voyage = { de, vers: plusProche(siege, de, n), debut: performance.now(), duree: Math.max(1, duree) };
+    const debut = performance.now() + retard;
+    this.voyage = { de, vers: plusProche(siege, de, n), debut, duree: Math.max(1, duree) };
   }
 
   /** Repart d'une scène nue : chaque écran n'allume que ce dont il a besoin. */
   vide(zone: HTMLElement | null): void {
     this.zone = zone;
-    this.vedette = null;
+    this.vedette = this.sceau = null;
+    this.liens = [];
     this.cibles = [];
     this.chrono = () => null;
     this.fond.rayons = false;
     this.piste.depart = null;
     this.balle.visible = false;
     this.surArrivee = () => {};
-    this.surImpact = () => {};
+    this.surImpact = this.surScelle = () => {};
   }
 
   secoue(force: number): void {
@@ -164,9 +179,36 @@ export class Scene {
         this.surImpact();
       }
       this.vedette.dessine(ctx, zone, maintenant);
-    } else if (this.disposition) this.table(this.disposition, dt, maintenant);
+    } else if (this.disposition) {
+      this.table(this.disposition, dt, maintenant);
+      if (this.sceau && zone) this.grosPlan(this.sceau, zone, dt, maintenant);
+    }
     this.particules.dessine(ctx);
     ctx.restore();
+  }
+
+  private grosPlan(s: Sceau, zone: DOMRect, dt: number, maintenant: number): void {
+    if (s.avance(dt, maintenant)) {
+      const c = s.centre(zone);
+      this.secoue(26);
+      this.particules.impact(c.x, c.y, ENCRE, Math.min(zone.width, zone.height) * 0.14, 34);
+      this.surScelle();
+    }
+    const p = this.place(this.liens[0]?.lanceur ?? this.balle.porteur);
+    s.dessine(this.ctx, this.largeur, this.hauteur, zone, { x: p.x, y: p.y - p.taille }, maintenant);
+    if (s.fini) this.sceau = null;
+  }
+
+  private dessineLiens(maintenant: number): void {
+    for (const { lanceur, voisin, debut } of this.liens) {
+      const [a, b] = [this.acteurs[voisin], this.acteurs[lanceur]];
+      if (!a || !b) continue;
+      const [ici, la] = [this.place(voisin), this.place(lanceur)];
+      const aGauche = ici.x < la.x;
+      const de = mainEcran(a, ici, ici.taille, aGauche ? 1 : -1);
+      const vers = mainEcran(b, la, la.taille, aGauche ? -1 : 1);
+      dessineLien(this.ctx, de, vers, la.taille * 0.8, (maintenant - debut) / DUREE_LIEN_MS, maintenant);
+    }
   }
 
   private table(d: Disposition, dt: number, maintenant: number): void {
@@ -183,10 +225,23 @@ export class Scene {
       a.avance(dt, maintenant);
       dessineActeur(this.ctx, a, p, this.joueurs[i]!, this.balle.position, maintenant);
     }
+    this.dessineLiens(maintenant);
     for (const { i, p } of rang) if (this.nomVisible(i, n)) dessineEtiquette(this.ctx, p, this.joueurs[i]!);
-    for (const i of this.cibles) dessineFleche(this.ctx, this.place(i), maintenant, ENCRE);
+    if (!this.sceau) for (const i of this.cibles) dessineFleche(this.ctx, this.place(i), maintenant, ENCRE);
     this.balle.dessine(this.ctx);
+    if (this.balle.choc) this.bloque();
     if (arrive) this.surArrivee(arrive);
+  }
+
+  /** La balle s'écrase sur l'avant-bras d'un Doumé. */
+  private bloque(): void {
+    const siege = this.balle.lanceur;
+    if (siege === null) return;
+    const { x, y } = this.balle.position;
+    this.particules.impact(x, y, PAPIER, this.place(siege).taille * 0.8, 22);
+    this.acteurs[siege]?.impulsion('biceps', this.acteurs[siege].pose.biceps * 14);
+    this.acteurs[siege]?.impulsion('grand', 3);
+    this.secoue(15);
   }
 
   private baisseLaTete(i: number, survol: number, n: number): boolean {

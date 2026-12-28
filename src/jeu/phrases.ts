@@ -9,6 +9,13 @@ const PHRASES: Record<Cause, string[]> = {
     'Un escargot aurait été plus rapide que {nom}.',
     '{nom} était en train de calculer sa retraite.',
   ],
+  horsTour: [
+    '{nom} a joué. Personne ne lui avait rien demandé.',
+    'La balle était ailleurs, {nom}.',
+    '{nom} avait très envie de participer.',
+    'Beau réflexe, {nom}. Mauvais tour.',
+    '{nom} joue déjà la manche suivante.',
+  ],
   doumeSurDoume: [
     'Le règlement, ça se lit parfois, {nom}.',
     'Contre-attaquer une contre-attaque ? {nom} vient d’inventer une nouvelle façon de perdre.',

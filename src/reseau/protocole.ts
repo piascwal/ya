@@ -11,6 +11,7 @@ export interface Affiche {
 export interface Assis {
   nom: string;
   look: number;
+  robot?: boolean;
 }
 
 export type MsgClient =
@@ -29,6 +30,7 @@ const TOUR_MAX = 1e9;
 const DUREE_MAX_MS = 60_000;
 const CAUSES: Cause[] = [
   'temps',
+  'horsTour',
   'cote',
   'doumeSurDoume',
   'ouzbebSurDoume',
@@ -59,6 +61,12 @@ function assis(v: unknown): Assis | null {
   const o = objet(v);
   const nom = nettoieNom(o?.nom);
   return o && nom && entier(o.look, LOOK_MAX) ? { nom, look: o.look } : null;
+}
+
+/** Une place du salon : seul l'hôte peut dire qu'elle est tenue par un robot. */
+function place(v: unknown): Assis | null {
+  const a = assis(v);
+  return a && { ...a, robot: objet(v)?.robot === true };
 }
 
 export function valideAffiche(o: Brut): Affiche | null {
@@ -99,6 +107,7 @@ function joueur(v: unknown): Joueur | null {
     malus: o.malus,
     elimine: o.elimine === true,
     absent: o.absent === true,
+    robot: o.robot === true,
   };
 }
 
@@ -181,7 +190,7 @@ function chrono(v: unknown): Chrono | null {
 export function valideMsgHote(v: unknown): MsgHote | null {
   const o = objet(v);
   if (o?.t === 'salon') {
-    const joueurs = tous(o.joueurs, assis);
+    const joueurs = tous(o.joueurs, place);
     return joueurs && entier(o.moi, joueurs.length - 1) ? { t: 'salon', moi: o.moi, joueurs } : null;
   }
   if (o?.t !== 'vue') return null;

@@ -17,6 +17,7 @@ export function permis(e: Etat, a: Action, qui: number, hote: boolean): boolean 
     case 'suite':
       return hote;
     case 'temps':
+    case 'horsTour':
       return false;
   }
 }

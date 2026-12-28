@@ -90,6 +90,8 @@ export class Touches {
     this.el.style.filter = flou ? `blur(${flou}px)` : '';
     this.el.classList.toggle('secousses', malus >= MALUS_SECOUSSES);
     if (monTour && malus >= MALUS_SECOUSSES) vibre([30, 25, 30]);
+    // mélangées quand la balle arrive, pas sous le doigt de qui attend
+    if (malus >= MALUS_MELANGE && !monTour) return;
     const ordre = this.liste.map((t) => t.el);
     if (malus >= MALUS_MELANGE)
       for (let i = ordre.length - 1; i > 0; i--) {

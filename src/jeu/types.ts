@@ -14,6 +14,8 @@ export interface Joueur {
   elimine: boolean;
   /** a quitté la partie en réseau */
   absent: boolean;
+  /** joué par l'appareil qui mène la partie */
+  robot: boolean;
 }
 
 export interface Regles {
@@ -25,7 +27,15 @@ export interface Regles {
 }
 
 export type Cause =
-  'temps' | 'cote' | 'doumeSurDoume' | 'ouzbebSurDoume' | 'apresCaribou' | 'main' | 'non' | 'conteste';
+  | 'temps'
+  | 'horsTour'
+  | 'cote'
+  | 'doumeSurDoume'
+  | 'ouzbebSurDoume'
+  | 'apresCaribou'
+  | 'main'
+  | 'non'
+  | 'conteste';
 
 export interface CoupJoue {
   coup: Coup;
@@ -73,6 +83,8 @@ export type Action =
   | { t: 'main'; cote: Cote }
   | { t: 'cible'; qui: number }
   | { t: 'temps' }
+  /** a joué alors que ce n'était pas à lui ; décidé par `tranche`, jamais reçu du réseau */
+  | { t: 'horsTour'; qui: number; joue: CoupJoue | null }
   | { t: 'non'; qui: number }
   | { t: 'conteste'; qui: number }
   | { t: 'malus'; qui: number }

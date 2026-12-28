@@ -9,12 +9,14 @@ import {
   type Salon,
   type Signal,
 } from '@piascwal/lan-kit';
-import { permis } from '../jeu/droits';
+import { tranche } from '../jeu/arbitrage';
 import { Meneur, type Chrono } from '../jeu/meneur';
 import { JOUEURS_MAX } from '../jeu/reglages';
 import { arrivee, depart, nouvellePartie } from '../jeu/regles';
+import { nomRobot, Robots } from '../jeu/robots';
 import type { Session } from '../jeu/session';
 import type { Action, Etat, Regles } from '../jeu/types';
+import { lookRobot } from '../scene/looks';
 import { APP, ouvreAnnuaire, PLAGE_STRICTE, RESEAU_FORCE } from './config';
 import { valideMsgClient, type Affiche, type Assis, type MsgHote } from './protocole';
 
@@ -23,6 +25,8 @@ const RAFALE = 50;
 const SILENCE_MAX_MS = 9000;
 const LATENCE_MAX_MS = 350;
 const MARGE_MS = 120;
+/** États gardés pour juger un geste sur ce que son auteur voyait en le faisant. */
+const ETATS_GARDES = 6;
 
 interface Lien {
   liaison: Liaison;
@@ -34,15 +38,20 @@ interface Siege extends Assis {
   lien: Lien | null;
 }
 
+const tenu = (s: Siege): boolean => s.cle === null || s.lien !== null || s.robot === true;
+
 /** L'appareil qui héberge : il tient la table, mène la partie et la montre aux autres. */
 export class Hote implements Session {
   readonly role = 'hote';
   readonly arbitre = true;
+  readonly locale = false;
   readonly code = genereCode();
   surSalon: () => void = () => {};
   surVue: () => void = () => {};
   private sieges: Siege[];
   private meneur: Meneur | null = null;
+  private robots: Robots | null = null;
+  private montres: Etat[] = [];
   private annuaire: Annuaire<Affiche> | null = null;
   private nbWifi = 0;
   private ips: string[] = [];
@@ -87,7 +96,11 @@ export class Hote implements Session {
   }
 
   agis(a: Action): void {
-    if (this.meneur && permis(this.etat, a, this.moi, true)) this.meneur.agis(a);
+    if (this.meneur) this.juge(this.etat, a, this.moi, true);
+  }
+  private juge(vu: Etat, a: Action, qui: number, hote: boolean): void {
+    const juste = tranche(vu, this.etat, a, qui, hote);
+    if (juste) this.meneur?.agis(juste);
   }
   pause(oui: boolean): void {
     this.meneur?.pause(oui);
@@ -99,13 +112,32 @@ export class Hote implements Session {
     this.salonChange();
   }
 
+  get nbRobots(): number {
+    return this.sieges.filter((s) => s.robot).length;
+  }
+  ajouteRobot(): void {
+    if (this.meneur || this.sieges.length >= JOUEURS_MAX) return;
+    const nom = nomRobot(this.sieges.map((s) => s.nom));
+    this.sieges.push({ nom, look: lookRobot(this.nbRobots), robot: true, cle: `robot ${nom}`, lien: null });
+    this.salonChange();
+  }
+  retireRobot(): void {
+    const i = this.sieges.findLastIndex((s) => s.robot);
+    if (this.meneur || i < 0) return;
+    this.sieges.splice(i, 1);
+    this.salonChange();
+  }
+
   lance(regles: Regles, tempsMs: number): void {
-    const joueurs = this.sieges.map(({ nom, look }) => ({ nom, look }));
-    this.meneur = new Meneur(nouvellePartie(joueurs, regles, tempsMs), {
+    this.meneur = new Meneur(nouvellePartie(this.assis, regles, tempsMs), {
       enchaine: true,
       margeMs: (qui) => this.marge(qui),
     });
+    this.robots = new Robots(this.meneur);
+    this.montres = [];
     this.meneur.surChange = () => {
+      this.montres = [...this.montres, this.etat].slice(-ETATS_GARDES);
+      this.robots?.suit();
       this.diffuse();
       this.surVue();
     };
@@ -114,17 +146,27 @@ export class Hote implements Session {
 
   /** Fin de partie : tout le monde revient dans le salon. */
   retourSalon(): void {
-    this.meneur?.arrete();
+    this.arrete();
     this.meneur = null;
-    this.sieges = this.sieges.filter((s) => s.cle === null || s.lien);
+    this.sieges = this.sieges.filter(tenu);
     this.salonChange();
   }
 
   quitte(): void {
     this.ferme_ = true;
-    this.meneur?.arrete();
+    this.arrete();
     this.annuaire?.ferme();
     for (const s of this.sieges) this.detache(s);
+  }
+
+  private arrete(): void {
+    this.robots?.arrete();
+    this.meneur?.arrete();
+  }
+
+  /** Les places, sans rien de secret : c'est ce qu'on montre aux autres. */
+  private get assis(): Assis[] {
+    return this.sieges.map(({ nom, look, robot }) => ({ nom, look, robot: robot === true }));
   }
 
   private marge(qui: number): number {
@@ -136,7 +178,7 @@ export class Hote implements Session {
     this.annuaire?.annonce({ nom: this.profil.nom, look: this.profil.look, nb: this.presents });
   }
   private get presents(): number {
-    return this.sieges.filter((s) => s.cle === null || s.lien).length;
+    return this.sieges.filter(tenu).length;
   }
 
   private salonChange(): void {
@@ -146,9 +188,9 @@ export class Hote implements Session {
   }
 
   private diffuse(): void {
+    const joueurs = this.assis;
     this.sieges.forEach((s, moi) => {
       if (!s.lien) return;
-      const joueurs = this.sieges.map(({ nom, look }) => ({ nom, look }));
       const msg: MsgHote = this.meneur
         ? { t: 'vue', moi, etat: this.etat, chrono: this.chrono, pause: this.enPause }
         : { t: 'salon', moi, joueurs };
@@ -186,9 +228,9 @@ export class Hote implements Session {
       if (m?.t === 'bonjour' && !siege) {
         siege = this.assoit(m.cle, { nom: m.nom, look: m.look }, { liaison, veille });
         if (!siege) liaison.ferme();
-      } else if (m?.t === 'action' && siege && this.meneur && m.tour === this.etat.tour) {
-        const qui = this.sieges.indexOf(siege);
-        if (!this.enPause && permis(this.etat, m.a, qui, false)) this.meneur.agis(m.a);
+      } else if (m?.t === 'action' && siege && this.meneur && !this.enPause) {
+        const vu = this.montres.findLast((x) => x.tour === m.tour);
+        if (vu) this.juge(vu, m.a, this.sieges.indexOf(siege), false);
       }
     };
   }

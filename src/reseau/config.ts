@@ -2,7 +2,7 @@ import { Annuaire, type AppLan, type Salon } from '@piascwal/lan-kit';
 import { valideAffiche, type Affiche } from './protocole';
 
 /** L'identité du jeu sur le réseau. La version change dès que les messages changent. */
-export const APP: AppLan = { id: 'ya', version: 1 };
+export const APP: AppLan = { id: 'ya', version: 2 };
 
 const essai = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
 /** En développement : plusieurs onglets d'une même machine, avec un courtier local. */

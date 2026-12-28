@@ -111,6 +111,11 @@
   text-transform: uppercase;
 }
 
+/* le gros plan du Caribou prend tout l'écran */
+.gros-plan .manche {
+  opacity: 0;
+}
+
 /* ---------- choisir un joueur ---------- */
 .choix {
   display: grid;
@@ -367,6 +372,18 @@
   }
   .jeu .touche.seule.droite {
     grid-column: 3;
+  }
+  .jeu > .pied {
+    grid-area: 2 / 3;
+    align-self: center;
+    min-height: 0 !important;
+  }
+  .jeu .choix {
+    grid-template-columns: 1fr 1fr;
+    max-height: calc(100dvh - 90px);
+  }
+  .jeu .jeton {
+    min-height: 0;
   }
   .duel {
     flex-direction: row;

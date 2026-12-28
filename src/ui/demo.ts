@@ -1,4 +1,4 @@
-import { DUREE_VOL_MS, REGLES_DEFAUT, TEMPS_DEFAUT_MS } from '../jeu/reglages';
+import { DUREE_VOL_MS, preambuleMs, REGLES_DEFAUT, TEMPS_DEFAUT_MS } from '../jeu/reglages';
 import { applique, nouvellePartie } from '../jeu/regles';
 import { actionRobot } from '../jeu/robot';
 import type { Coup, Etat } from '../jeu/types';
@@ -47,6 +47,9 @@ export class Demo {
     presente(this.scene, avant, this.etat, 0);
     this.scene.cibles = [];
     const p = this.etat.phase.t;
+    // le gros plan du Caribou se garde pour sa leçon et pour les vraies parties
+    if (!this.prefere) this.scene.sceau = null;
+    else if (p === 'cible') return this.attend(preambuleMs(this.etat) + PENSE_MS);
     this.attend(
       p === 'jeu' && this.etat.vol
         ? DUREE_VOL_MS[this.etat.vol.coup] + (this.prefere ? PENSE_LECON_MS : PENSE_MS)
