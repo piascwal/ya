@@ -51,8 +51,8 @@ export const DUREE_VOL_MS: Record<Coup, number> = {
 
 export const DUREE_DECOMPTE_MS = 2600;
 export const DUREE_APPEL_CARIBOU_MS = 600;
-/** Le gros plan du Caribou scellé, avant que le lanceur ne choisisse. */
-export const DUREE_SCELLE_MS = 2700;
+/** La seconde main se pose, l'esprit du caribou jaillit : tout cela avant que le lanceur ne choisisse. */
+export const DUREE_SCELLE_MS = 3500;
 
 /** Temps d'animation avant que le chronomètre du tour ne parte. */
 export function preambuleMs(e: Etat): number {

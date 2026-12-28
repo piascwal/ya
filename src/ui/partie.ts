@@ -216,7 +216,7 @@ class Partie {
     if (moi !== null) {
       if (!this.enLice || moi === p.lanceur) return;
       const cote = this.maMain(p);
-      touche(cote, 'Lève la main', (moi === p.gauche && p.okG) || (moi === p.droite && p.okD));
+      touche(cote, 'Pose ta main', (moi === p.gauche && p.okG) || (moi === p.droite && p.okD));
       return;
     }
     if (this.aMoi(p.gauche)) touche('G', e.joueurs[p.gauche]!.nom, p.okG);

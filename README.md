@@ -10,20 +10,20 @@ Jouer : <https://piascwal.github.io/ya/>
 
 La balle tourne. Celui qui l'a joue un coup avant la fin du temps, et mime le geste :
 
-| Coup             | Où va la balle                                                                        |
-| ---------------- | ------------------------------------------------------------------------------------- |
-| **Ya**           | au voisin, dans le sens du jeu                                                        |
-| **Doumé**        | d'où elle vient : le sens s'inverse ; ni Doumé ni Ouzbeb juste après                  |
-| **Boule de feu** | tout le tour, jusqu'au joueur d'avant ; le sens ne change pas                         |
-| **Ouzbeb**       | par-dessus le voisin                                                                  |
-| **Caribou**      | à qui l'on veut, une fois que les deux voisins ont levé la main ; ensuite, que des Ya |
+| Coup             | Où va la balle                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------- |
+| **Ya**           | au voisin, dans le sens du jeu                                                                       |
+| **Doumé**        | d'où elle vient : le sens s'inverse ; ni Doumé ni Ouzbeb juste après                                 |
+| **Boule de feu** | tout le tour, jusqu'au joueur d'avant ; le sens ne change pas                                        |
+| **Ouzbeb**       | par-dessus le voisin                                                                                 |
+| **Caribou**      | à qui l'on veut, une fois que les deux voisins ont collé leur main sur sa tête ; ensuite, que des Ya |
 
 Une faute ou un retard élimine de la manche. Le dernier debout marque un point et donne un malus
 (flou, secousses, touches mélangées). Six manches gagnées font la partie. **NON** : la table élimine un tricheur.
 
 **Sur son propre appareil, on peut jouer à tout moment, et jouer hors de son tour fait perdre.** L'hôte juge
 sur ce que le joueur voyait en touchant (`src/jeu/arbitrage.ts`), pas sur l'ordre d'arrivée des messages. Au Caribou,
-chacun a le bouton « Lève la main » : à lui de savoir s'il est voisin du lanceur.
+chacun a le bouton « Pose ta main » : à lui de savoir s'il est voisin du lanceur.
 
 **Des bots** complètent la table, en Wi-Fi comme sur un seul téléphone (deux joueurs minimum, bots compris). Ils jouent
 sur l'appareil qui mène la partie (`src/jeu/robots.ts`), hésitent et se trompent. S'il n'y a qu'un humain sur le
@@ -36,8 +36,9 @@ téléphone, il garde sa place et la règle du « à tout moment » s'applique.
 - **Le Ya part de la main opposée** : la main gauche balaie de gauche à droite pour envoyer à droite, et inversement.
   Chaque geste a un élan, un coup et une tenue (`GESTES` dans `src/scene/poses.ts`), sur un corps articulé.
 - **Le Doumé bloque** : l'avant-bras se dresse, le biceps gonfle, la balle s'y écrase, s'arrête, puis repart.
-- **Le Caribou est le clou du jeu** : chaque main levée se lie aux bois du lanceur, puis un gros plan scelle la liaison
-  (`src/scene/sceau.ts`) avant que le lanceur ne choisisse, en temps limité.
+- **Le Caribou est le clou du jeu** : le lanceur n'a pas de bois, ce sont les mains de ses deux voisins, qui
+  viennent se coller sur sa tête (`src/scene/bois.ts`). Rien de magique dans ce geste, il est physique. Quand les deux
+  y sont, l'esprit du caribou jaillit et brame (`sceau.ts`, `esprit.ts`), puis le lanceur choisit, en temps limité.
 - **Une couleur par coup, plein écran** : Ya jaune, Doumé bleu, Ouzbeb vert, Boule de feu orange, Caribou rose.
   La couleur de l'écran rappelle donc le dernier coup, et ce qu'il interdit. Encre `#17131f` pour tout le reste.
 - **Le temps est une marée sombre** qui monte derrière la table, avec un battement qui s'accélère.

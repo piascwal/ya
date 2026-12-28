@@ -104,19 +104,20 @@ function dessineMain(
   ctx.translate(m.x, m.y);
   ctx.fillStyle = teinte;
   ctx.strokeStyle = teinte;
-  if (p.doigts > 0.05) {
+  const doigts = m.y < -0.4 ? p.doigts : 0;
+  if (doigts > 0.05) {
     ctx.lineWidth = 0.13 + marge * 2;
     ctx.beginPath();
     for (const ecart of [-0.75, 0, 0.75]) {
-      const a = -Math.PI / 2 + flanc * 0.45 + ecart;
+      const a = -Math.PI / 2 + flanc * 0.45 * p.evase + ecart;
       ctx.moveTo(0, 0);
-      ctx.lineTo(Math.cos(a) * 0.42 * p.doigts, Math.sin(a) * 0.42 * p.doigts);
+      ctx.lineTo(Math.cos(a) * 0.42 * doigts, Math.sin(a) * 0.42 * doigts);
     }
     ctx.stroke();
   }
   ctx.rotate(angle);
   const plat = Math.max(0, p.plat);
-  if (p.doigts < 0.5) {
+  if (doigts < 0.5) {
     ctx.lineWidth = 0.1 + marge * 2;
     ctx.beginPath();
     ctx.moveTo(0, 0);

@@ -21,6 +21,8 @@ export type Placeur = (siege: number) => Point & { taille: number };
 export class Balle {
   visible = true;
   porteur = 0;
+  /** combien le porteur a grossi : la balle flotte plus haut */
+  hausse = 0;
   position: Point = { x: 0, y: 0 };
   /** vrai pendant la seule image où la balle percute l'avant-bras d'un Doumé */
   choc = false;
@@ -73,7 +75,10 @@ export class Balle {
     } else {
       const p = place(this.porteur);
       this.echelle = p.taille;
-      const cible = { x: p.x, y: p.y - p.taille * (2.45 + Math.abs(Math.sin(maintenant / 190)) * 0.28) };
+      const cible = {
+        x: p.x,
+        y: p.y - p.taille * (2.45 + Math.abs(Math.sin(maintenant / 190)) * 0.28) * (1 + this.hausse * 1.25),
+      };
       this.position = {
         x: melange(this.position.x, cible.x, 0.35),
         y: melange(this.position.y, cible.y, 0.35),

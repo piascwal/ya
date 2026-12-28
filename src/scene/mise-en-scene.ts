@@ -1,7 +1,8 @@
 import { DUREE_VOL_MS, NOMS_COUPS } from '../jeu/reglages';
 import type { Etat, Vol } from '../jeu/types';
 import { COULEURS, ENCRE } from './palette';
-import { JOIE, KO, mainLevee, poseElan, poseGeste, PRET, REPOS } from './poses';
+import { JOIE, KO, mainSurTete, poseElan, poseGeste, PRET, REPOS } from './poses';
+import { Bois } from './bois';
 import type { Flanc } from './membres';
 import type { Scene } from './scene';
 import { Sceau } from './sceau';
@@ -12,6 +13,8 @@ const TENUE_GESTE_MS = 620;
 /** Doumé : le bras descend, puis se dresse juste avant que la balle ne tombe dessus. */
 const ELAN_DOUME_MS = 110;
 const RETARD_DOUME_MS = 420;
+/** Caribou : le temps de tâter sa tête sans bois, avant d'attendre les mains. */
+const APPEL_CARIBOU_MS = 360;
 const FORCES = { ya: 5, doume: 13, ouzbeb: 6, feu: 15, caribou: 9 } as const;
 
 /** Vers où part la balle, à l'écran, quand le siège la lance dans ce sens. */
@@ -29,8 +32,15 @@ function joueVol(scene: Scene, e: Etat, v: Vol): void {
   const balaie = v.coup === 'ya' || v.coup === 'feu';
   const main: Flanc | null = balaie ? (droite ? -1 : 1) : null;
   const elan = v.coup === 'doume' ? ELAN_DOUME_MS : ELAN_MS;
-  lanceur?.frappe(poseElan(v.coup, droite), poseGeste(v.coup, droite), elan, TENUE_GESTE_MS, main);
+  const [prepare, geste] =
+    v.coup === 'caribou'
+      ? [PRET, poseGeste('feu', droite)]
+      : [poseElan(v.coup, droite), poseGeste(v.coup, droite)];
+  lanceur?.frappe(prepare, geste, elan, TENUE_GESTE_MS, main);
   if (lanceur) lanceur.humeur = 'effort';
+  // après un Caribou, les voisins ont encore le bras en l'air
+  if (v.coup === 'caribou')
+    e.joueurs.forEach((j, i) => i !== v.de && !j.elimine && scene.acteurs[i]?.prend(REPOS));
   const cible = scene.acteurs[v.vers];
   if (cible && v.vers !== v.de) cible.humeur = 'oh';
   scene.balle.lance(v, e.joueurs.length, droite);
@@ -50,43 +60,36 @@ export function recoitBalle(scene: Scene, v: Vol): void {
   scene.secoue(FORCES[v.coup]);
 }
 
-/** Chaque main levée se lie aux bois du lanceur ; les deux ensemble scellent le Caribou, en gros plan. */
-function lie(scene: Scene, p: Extract<Etat['phase'], { t: 'caribou' | 'cible' }>): void {
-  if (p.t === 'cible') return;
-  const mains = [...(p.okG ? [p.gauche] : []), ...(p.okD ? [p.droite] : [])];
-  scene.liens = mains.map(
-    (voisin) =>
-      scene.liens.find((l) => l.voisin === voisin) ?? {
-        lanceur: p.lanceur,
-        voisin,
-        debut: performance.now() + 90,
-      },
-  );
-}
+type Caribou = Extract<Etat['phase'], { t: 'caribou' }>;
 
-/** La seconde main vient de se lever. */
-function scelle(scene: Scene, avant: Extract<Etat['phase'], { t: 'caribou' }>, e: Etat): void {
-  const { lanceur, gauche, droite } = avant;
-  lie(scene, { ...avant, okG: true, okD: true });
-  for (const i of [gauche, droite])
-    scene.acteurs[i]?.prend(mainLevee(scene.place(i).x < scene.place(lanceur).x));
-  const look = (i: number): number => e.joueurs[i]!.look;
-  scene.sceau = new Sceau(look(lanceur), look(gauche), look(droite));
-}
-
-function posesCaribou(scene: Scene, e: Etat): void {
-  const p = e.phase;
-  if (p.t !== 'caribou' && p.t !== 'cible') return;
-  scene.acteurs[p.lanceur]?.prend(poseGeste('caribou', true));
-  lie(scene, p);
-  if (p.t !== 'caribou') return;
-  const ici = scene.place(p.lanceur).x;
-  for (const [qui, ok] of [
-    [p.gauche, p.okG],
-    [p.droite, p.okD],
+/** Les voisins qui ont répondu viennent coller leur main sur la tête du lanceur : ce sont ses bois. */
+function formeBois(scene: Scene, p: Caribou): void {
+  if (scene.bois?.lanceur !== p.lanceur) scene.bois = new Bois(p.lanceur);
+  const gaucheAGauche = scene.place(p.gauche).x <= scene.place(p.droite).x;
+  for (const [qui, ok, cote] of [
+    [p.gauche, p.okG, gaucheAGauche ? -1 : 1],
+    [p.droite, p.okD, gaucheAGauche ? 1 : -1],
   ] as const) {
-    scene.acteurs[qui]?.prend(ok ? mainLevee(scene.place(qui).x < ici) : PRET);
+    if (ok) scene.bois.vient(qui, cote);
+    scene.acteurs[qui]?.prend(ok ? mainSurTete(scene.bois.cote(qui) === -1) : PRET);
   }
+}
+
+/** La seconde main vient de se poser : le caribou est complet. */
+function scelle(scene: Scene, avant: Caribou, e: Etat): void {
+  const { lanceur, gauche, droite } = avant;
+  formeBois(scene, { ...avant, okG: true, okD: true });
+  const look = (i: number): number => e.joueurs[i]!.look;
+  const [g, d] = scene.bois?.cote(gauche) === -1 ? [gauche, droite] : [droite, gauche];
+  scene.sceau = new Sceau(look(lanceur), look(g), look(d));
+}
+
+function lanceCaribou(scene: Scene, lanceur: number): void {
+  scene.fond.ecrit('CARIBOU', true);
+  scene.inonde(COULEURS.caribou, lanceur);
+  scene.secoue(12);
+  const [elan, coup] = [poseElan('caribou', true), poseGeste('caribou', true)];
+  scene.acteurs[lanceur]?.frappe(elan, coup, APPEL_CARIBOU_MS, Infinity, null);
 }
 
 function vedettes(e: Etat): Vedette | null {
@@ -117,8 +120,11 @@ export function presente(scene: Scene, avant: Etat | null, e: Etat, centre: numb
   } else if (p.t === 'perdu' && avant.phase !== p) scene.vedette = vedettes(e);
   scene.cibles = p.t === 'cible' ? e.joueurs.flatMap((j, i) => (j.elimine ? [] : [i])) : [];
   if (p.t !== 'cible') scene.sceau = null;
-  if (p.t !== 'cible' && p.t !== 'caribou') scene.liens = [];
-  if (!table) return;
+  if (p.t !== 'cible' && p.t !== 'caribou') scene.bois?.libere();
+  if (!table) {
+    scene.bois = null;
+    return;
+  }
   scene.piste.depart = e.premier ? Math.PI / 2 : null;
   if (nouveauVol) return joueVol(scene, e, e.vol!);
   e.joueurs.forEach((j, i) => {
@@ -128,13 +134,10 @@ export function presente(scene: Scene, avant: Etat | null, e: Etat, centre: numb
   });
   scene.balle.porteur = e.courant;
   if (p.t === 'caribou' || p.t === 'cible') {
-    if (avant?.phase.t === 'jeu') {
-      scene.fond.ecrit('CARIBOU', true);
-      scene.inonde(COULEURS.caribou, e.courant);
-      scene.secoue(12);
-    }
-    posesCaribou(scene, e);
-    if (avant?.phase.t === 'caribou' && p.t === 'cible') scelle(scene, avant.phase, e);
+    scene.acteurs[p.lanceur]?.prend(poseGeste('caribou', true));
+    if (avant?.phase.t === 'jeu') lanceCaribou(scene, p.lanceur);
+    if (p.t === 'caribou') formeBois(scene, p);
+    else if (avant?.phase.t === 'caribou') scelle(scene, avant.phase, e);
   } else if (e.premier) scene.inonde(COULEURS.ya);
 }
 
