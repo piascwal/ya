@@ -1,0 +1,63 @@
+import type { Coup } from '../jeu/types';
+import { son } from './son';
+
+const HAUTEURS_VOIX = [150, 190, 230, 170, 260, 210, 290, 180];
+
+/** La balle percute l'avant-bras un peu après le geste. */
+const CONTACT_DOUME_S = 0.24;
+
+/** Le son part du côté où part la balle. */
+export function bruitCoup(coup: Coup, versDroite: boolean, joueur: number): void {
+  const pan = versDroite ? 0.7 : -0.7;
+  switch (coup) {
+    case 'ya':
+      son.crie(HAUTEURS_VOIX[joueur % HAUTEURS_VOIX.length]!, pan);
+      son.souffle(900, 3800, 0.2, 0.22, pan);
+      break;
+    case 'doume':
+      son.souffle(500, 1500, 0.2, 0.25, pan);
+      son.note({ de: 170, a: 42, duree: 0.34, type: 'sine', force: 1, retard: CONTACT_DOUME_S });
+      son.souffle(2600, 300, 0.12, 0.6, pan, CONTACT_DOUME_S);
+      break;
+    case 'ouzbeb':
+      son.note({ de: 220, a: 900, duree: 0.24, type: 'sine', force: 0.5 });
+      son.note({ de: 900, a: 330, duree: 0.24, type: 'sine', force: 0.4, retard: 0.22 });
+      break;
+    case 'feu':
+      son.souffle(260, 2400, 0.62, 0.95, -pan);
+      son.note({ de: 70, a: 210, duree: 0.6, type: 'sawtooth', force: 0.28, pan });
+      break;
+    case 'caribou':
+      son.note({ de: 196, a: 185, duree: 0.5, type: 'sawtooth', force: 0.32 });
+      son.note({ de: 294, a: 277, duree: 0.5, type: 'sawtooth', force: 0.22 });
+      break;
+  }
+}
+
+export const bruits = {
+  touche: () => son.note({ de: 520, a: 760, duree: 0.06, force: 0.22 }),
+  arrivee: () => son.note({ de: 240, a: 90, duree: 0.1, type: 'sine', force: 0.5 }),
+  battement: (urgence: number) =>
+    son.note({ de: 70 + urgence * 50, a: 40, duree: 0.13, type: 'sine', force: 0.45 + urgence * 0.4 }),
+  main: () => son.note({ de: 440, a: 880, duree: 0.13, type: 'square', force: 0.16 }),
+  scelle: () => [262, 330, 392, 523].forEach((f, i) => son.note({ de: f, duree: 0.22, retard: i * 0.06 })),
+  decompte: (dernier: boolean) =>
+    son.note({ de: dernier ? 880 : 440, duree: dernier ? 0.4 : 0.14, type: 'square', force: 0.18 }),
+  /** la tension monte jusqu'au Caribou scellé */
+  monte: () => {
+    son.note({ de: 82, a: 330, duree: 1.35, type: 'sawtooth', force: 0.2, retard: 0.2 });
+    [0.72, 1.04].forEach((retard, i) => son.note({ de: 392 * (1 + i / 3), duree: 0.2, force: 0.35, retard }));
+  },
+  chute: () => son.note({ de: 900, a: 130, duree: 0.42, type: 'sine', force: 0.4 }),
+  ecrasement: () => {
+    son.note({ de: 130, a: 34, duree: 0.5, type: 'sine', force: 1 });
+    son.souffle(1400, 160, 0.3, 0.8);
+    [330, 311, 294, 220].forEach((f, i) =>
+      son.note({ de: f, a: f * 0.94, duree: 0.26, type: 'sawtooth', force: 0.15, retard: 0.25 + i * 0.2 }),
+    );
+  },
+  victoire: () =>
+    [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) =>
+      son.note({ de: f, duree: i === 6 ? 0.6 : 0.16, type: 'square', force: 0.16, retard: i * 0.1 }),
+    ),
+};

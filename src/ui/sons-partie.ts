@@ -1,0 +1,34 @@
+import type { Etat } from '../jeu/types';
+import { vibre } from '../moteur/appareil';
+import { bruitCoup, bruits } from '../moteur/bruitages';
+import type { Scene } from '../scene/scene';
+
+/** Les sons, vibrations et confettis d'un passage d'un état du jeu au suivant. */
+export function sonne(scene: Scene, avant: Etat | null, e: Etat): void {
+  const p = e.phase;
+  if (e.vol && e.vol !== avant?.vol && p.t === 'jeu') {
+    const { de, coup, sens } = e.vol;
+    const droite = -Math.sin(scene.place(de).angle) * sens > 0;
+    return bruitCoup(coup, droite, de);
+  }
+  if (p.t === 'caribou' && avant?.phase.t === 'jeu') bruitCoup('caribou', true, e.courant);
+  else if (p.t === 'caribou') bruits.main();
+  else if (p.t === 'cible') {
+    bruits.main();
+    bruits.monte();
+    scene.surScelle = () => {
+      bruits.scelle();
+      vibre([40, 30, 90]);
+    };
+  } else if (p.t === 'perdu') {
+    bruits.chute();
+    scene.surImpact = () => {
+      bruits.ecrasement();
+      vibre([60, 40, 60]);
+    };
+  } else if (p.t === 'victoire' || p.t === 'fin') {
+    bruits.victoire();
+    scene.particules.confettis(innerWidth, innerHeight, p.t === 'fin' ? 160 : 90);
+    vibre([30, 20, 30, 20, 60]);
+  }
+}

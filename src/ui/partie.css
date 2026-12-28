@@ -1,0 +1,425 @@
+/* ---------- les touches de jeu : leur forme montre où part la balle ---------- */
+.touches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 620px;
+  align-self: center;
+  transition:
+    opacity 0.16s,
+    transform 0.28s var(--ressort);
+}
+.touches.attend {
+  opacity: 0.38;
+  transform: scale(0.95) translateY(6px);
+}
+.touche {
+  --teinte: var(--papier);
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: clamp(58px, 9.4dvh, 86px);
+  overflow: hidden;
+  background: var(--encre);
+  color: var(--teinte);
+  font-size: clamp(14px, 4.2vmin, 24px);
+  font-weight: 900;
+  font-stretch: 112%;
+  text-transform: uppercase;
+  line-height: 0.95;
+  text-align: center;
+  touch-action: none;
+  transition: transform 0.16s var(--ressort);
+}
+.touche span {
+  flex: 1;
+  min-width: 0;
+  padding-right: 8px;
+}
+.touche.droite span {
+  padding: 0 0 0 8px;
+}
+.touche canvas {
+  flex: none;
+  pointer-events: none;
+}
+.touche.gauche {
+  clip-path: polygon(var(--pointe) 0, 100% 0, 100% 100%, var(--pointe) 100%, 0 50%);
+  padding-left: 14px;
+}
+.touche.droite {
+  flex-direction: row-reverse;
+  clip-path: polygon(0 0, calc(100% - var(--pointe)) 0, 100% 50%, calc(100% - var(--pointe)) 100%, 0 100%);
+  padding-right: 14px;
+}
+.touche.seule {
+  grid-column: 1 / -1;
+}
+.touche.enfoncee {
+  background: var(--papier);
+  color: var(--encre);
+}
+.touche.gauche.enfoncee {
+  transform: translateX(-9px) scale(0.97);
+}
+.touche.droite.enfoncee {
+  transform: translateX(9px) scale(0.97);
+}
+.touche:disabled {
+  opacity: 0.3;
+}
+.touche[data-coup='ya'] {
+  --teinte: var(--ya);
+}
+.touche[data-coup='doume'] {
+  --teinte: #7ba2ff;
+}
+.touche[data-coup='feu'] {
+  --teinte: #ff7a4d;
+  font-size: clamp(13px, 3.8vmin, 21px);
+}
+.touche[data-coup='ouzbeb'] {
+  --teinte: var(--ouzbeb);
+}
+.touche[data-coup='caribou'] {
+  --teinte: var(--caribou);
+}
+.secousses {
+  animation: secousses 0.34s linear infinite;
+}
+@keyframes secousses {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(-4px, 3px) rotate(-1.2deg);
+  }
+  50% {
+    transform: translate(4px, -2px) rotate(1.1deg);
+  }
+  75% {
+    transform: translate(-3px, -2px) rotate(-0.6deg);
+  }
+}
+
+.manche {
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+/* le gros plan du Caribou prend tout l'écran */
+.gros-plan .manche {
+  opacity: 0;
+}
+
+/* ---------- choisir un joueur ---------- */
+.choix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 620px;
+  max-height: 46dvh;
+  overflow-y: auto;
+  align-self: center;
+}
+.jeton {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 92px;
+  padding: 6px 4px 10px;
+  background: var(--encre);
+  color: var(--papier);
+  font-size: 15px;
+  text-transform: uppercase;
+  overflow: hidden;
+  transition: transform 0.16s var(--ressort);
+}
+.choix.dense {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+  gap: 5px;
+}
+.dense .jeton {
+  min-height: 68px;
+  font-size: 12px;
+  padding: 3px 2px 6px;
+}
+.jeton:active {
+  transform: scale(0.92);
+}
+.nuit .jeton,
+.feuille .jeton {
+  background: var(--papier);
+  color: var(--encre);
+}
+.jeton small {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: none;
+}
+
+/* ---------- décompte ---------- */
+.decompte {
+  flex: none;
+  height: clamp(130px, 30dvh, 280px);
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: clamp(120px, 28dvh, 260px);
+  line-height: 0.8;
+}
+.decompte b {
+  animation: frappe 0.62s both;
+}
+@keyframes frappe {
+  0% {
+    font-stretch: 50%;
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  28% {
+    font-stretch: 150%;
+    transform: scale(1);
+    opacity: 1;
+  }
+  80% {
+    font-stretch: 130%;
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    font-stretch: 50%;
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ---------- verdicts ---------- */
+.verdict {
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.verdict h1 {
+  font-size: clamp(38px, 12.5vmin, 92px);
+  font-weight: 900;
+  font-stretch: 140%;
+  line-height: 0.88;
+  text-transform: uppercase;
+  animation: tampon 0.42s 0.4s var(--ressort) both;
+}
+.discret {
+  padding-top: 6px;
+}
+.verdict.discret h1 {
+  font-size: clamp(30px, 9.5vmin, 64px);
+}
+.verdict p {
+  font-size: clamp(16px, 4.3vmin, 22px);
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 28em;
+  text-wrap: balance;
+  animation: monte 0.35s 0.65s both;
+}
+@keyframes tampon {
+  0% {
+    transform: scale(2.6) rotate(-9deg);
+    opacity: 0;
+  }
+  100% {
+    transform: rotate(-3deg);
+    opacity: 1;
+  }
+}
+@keyframes monte {
+  0% {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+.preuve {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: monte 0.35s 0.8s both;
+}
+.preuve .touche[data-coup='feu'] {
+  font-size: 14px;
+}
+.preuve .touche {
+  width: min(40vw, 190px);
+  height: 64px;
+  font-size: 16px;
+  background: #2f2a3a;
+}
+.preuve .mauvais::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 4px),
+    var(--papier) calc(50% - 4px) calc(50% + 4px),
+    transparent calc(50% + 4px)
+  );
+}
+.preuve .bon {
+  background: var(--papier);
+  color: var(--encre);
+}
+
+/* ---------- classement ---------- */
+.classement {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 620px;
+  align-self: center;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+}
+.classement li {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 0 16px 0 6px;
+  background: var(--encre);
+  color: var(--papier);
+  text-transform: uppercase;
+  font-size: 18px;
+  animation: glisse 0.4s var(--ressort) both;
+  animation-delay: calc(var(--rang) * 55ms);
+}
+.classement li:first-child {
+  background: var(--papier);
+  color: var(--encre);
+}
+.classement small {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+}
+.points {
+  display: flex;
+  gap: 4px;
+}
+.points i {
+  width: 12px;
+  height: 20px;
+  background: currentColor;
+  opacity: 0.22;
+  transform: skewX(-14deg);
+}
+.points i.gagne {
+  opacity: 1;
+}
+@keyframes glisse {
+  0% {
+    transform: translateX(-60px);
+    opacity: 0;
+  }
+}
+
+/* grand écran ou téléphone couché : les touches passent sous chaque pouce */
+@media (orientation: landscape) {
+  .jeu {
+    display: grid;
+    grid-template: auto 1fr / minmax(160px, 1fr) minmax(0, 2.3fr) minmax(160px, 1fr);
+  }
+  .jeu > .barre {
+    grid-column: 1 / -1;
+  }
+  .jeu > .zone {
+    grid-area: 2 / 2;
+  }
+  .jeu > .touches {
+    grid-area: 2 / 1 / 3 / 4;
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 2.3fr) minmax(160px, 1fr);
+    grid-auto-flow: dense;
+    align-content: center;
+    column-gap: 10px;
+    max-width: none;
+    height: 100%;
+    pointer-events: none;
+  }
+  .jeu > .touches > * {
+    pointer-events: auto;
+    height: clamp(54px, 17dvh, 120px);
+  }
+  .jeu .touche:nth-child(odd) {
+    grid-column: 1;
+  }
+  .jeu .touche:nth-child(even) {
+    grid-column: 3;
+  }
+  .jeu .touche.seule.gauche {
+    grid-column: 1;
+  }
+  .jeu .touche.seule.droite {
+    grid-column: 3;
+  }
+  .jeu > .pied {
+    grid-area: 2 / 3;
+    align-self: center;
+    min-height: 0 !important;
+  }
+  .jeu .choix {
+    grid-template-columns: 1fr 1fr;
+    max-height: calc(100dvh - 90px);
+  }
+  .jeu .jeton {
+    min-height: 0;
+  }
+  .duel {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: stretch;
+  }
+  .duel > .barre {
+    width: 100%;
+  }
+  .duel > .zone {
+    height: calc(100% - 70px);
+    align-self: center;
+  }
+  .duel > .cote {
+    flex: 1.1;
+  }
+  .duel .pied {
+    grid-template-columns: 1.5fr 1fr;
+  }
+  .duel .pied > :only-child {
+    grid-column: 1 / -1;
+  }
+  .duel .verdict h1 {
+    font-size: clamp(28px, 11vmin, 92px);
+  }
+  .jeu > .decompte {
+    grid-area: 2 / 3;
+    align-self: center;
+    font-size: clamp(90px, 34vmin, 260px);
+  }
+}
+.cote {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  align-content: center;
+  min-width: 0;
+}

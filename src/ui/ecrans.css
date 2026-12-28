@@ -1,0 +1,355 @@
+/* ---------- titre ---------- */
+.enseigne {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: min(46vw, 34dvh);
+  font-size: min(50vw, 37dvh);
+  font-weight: 900;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+}
+.enseigne b {
+  display: block;
+  font-weight: 900;
+  animation: poussee 1.5s cubic-bezier(0.8, 0, 0.2, 1) infinite alternate;
+}
+.enseigne b + b {
+  animation-name: recul;
+}
+@keyframes poussee {
+  0%,
+  12% {
+    font-stretch: 50%;
+  }
+  88%,
+  100% {
+    font-stretch: 150%;
+  }
+}
+@keyframes recul {
+  0%,
+  12% {
+    font-stretch: 150%;
+  }
+  88%,
+  100% {
+    font-stretch: 50%;
+  }
+}
+.version {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  opacity: 0.75;
+}
+.maj {
+  position: fixed;
+  left: 50%;
+  top: max(12px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  min-height: 48px;
+  padding: 0 20px;
+  background: var(--papier);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+@media (orientation: landscape) {
+  .enseigne {
+    height: min(20vw, 33dvh);
+    font-size: min(22vw, 37dvh);
+  }
+  .scinde .liste {
+    max-height: calc(100dvh - 250px);
+  }
+}
+
+/* ---------- équipe et salons ---------- */
+.liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  max-height: 38dvh;
+  overflow-y: auto;
+  align-self: center;
+}
+.fiche {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  background: var(--papier);
+  min-width: 0;
+}
+.fiche > button {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.fiche > button:last-child {
+  width: 34px;
+  opacity: 0.5;
+}
+.fiche input,
+.saisie {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  font-size: 17px;
+  font-weight: 800;
+  text-transform: uppercase;
+  outline-offset: -4px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.fiche input:focus-visible,
+.saisie:focus-visible {
+  outline-color: var(--encre);
+}
+input::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+.ajouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  max-width: 760px;
+  align-self: center;
+}
+.ajouts[hidden] {
+  display: none;
+}
+.ajoute {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 3px var(--encre);
+}
+.large {
+  max-width: 560px;
+  width: 100%;
+  align-self: center;
+}
+.salle {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 72px;
+  padding: 0 20px 0 8px;
+  background: var(--encre);
+  color: var(--papier);
+  font-size: 20px;
+  font-weight: 900;
+  text-align: left;
+  text-transform: uppercase;
+  animation: glisse 0.35s var(--ressort) both;
+}
+.salles {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.code-saisi {
+  display: flex;
+  height: 62px;
+  background: var(--papier);
+}
+.code-saisi .saisie {
+  padding: 0 16px;
+  font-size: 22px;
+}
+.code-saisi button {
+  width: 66px;
+  display: grid;
+  place-items: center;
+  background: var(--encre);
+  color: var(--papier);
+}
+.invitation {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--papier);
+  padding: 10px;
+}
+.invitation canvas {
+  width: 104px;
+  height: 104px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.invitation div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.invitation strong {
+  font-size: clamp(22px, 6.6vmin, 32px);
+  font-weight: 900;
+  font-stretch: 112%;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.etat-reseau {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 72px;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  text-wrap: balance;
+}
+.onde {
+  animation: onde 0.9s ease-in-out infinite alternate;
+}
+@keyframes onde {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+}
+
+/* ---------- feuilles ---------- */
+.feuille {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  overflow-y: auto;
+  background: var(--papier);
+  padding: max(var(--marge), env(safe-area-inset-top)) max(var(--marge), env(safe-area-inset-right))
+    max(var(--marge), env(safe-area-inset-bottom)) max(var(--marge), env(safe-area-inset-left));
+  animation: rideau 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes rideau {
+  0% {
+    clip-path: polygon(0 100%, 100% 88%, 100% 100%, 0 100%);
+  }
+  100% {
+    clip-path: polygon(0 0, 100% -12%, 100% 100%, 0 100%);
+  }
+}
+.feuille > * {
+  width: 100%;
+  max-width: 560px;
+}
+.feuille > .pousse {
+  margin-top: auto;
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 56px;
+  font-size: 18px;
+  text-align: left;
+}
+.option + .option {
+  border-top: 3px solid var(--encre);
+}
+.options {
+  display: grid;
+}
+.inter {
+  width: 62px;
+  height: 34px;
+  padding: 4px;
+  border-radius: 17px;
+  background: #b9b5c1;
+  flex: none;
+  transition: background 0.15s;
+}
+.inter::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--papier);
+  transition: transform 0.2s var(--ressort);
+}
+[aria-checked='true'] .inter {
+  background: var(--encre);
+}
+[aria-checked='true'] .inter::before {
+  transform: translateX(28px);
+}
+.compteur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compteur output {
+  min-width: 74px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 900;
+}
+.commande {
+  display: flex;
+  gap: 8px;
+}
+kbd {
+  min-width: 38px;
+  padding: 7px 9px;
+  text-align: center;
+  font: inherit;
+  font-size: 15px;
+  background: var(--encre);
+  color: var(--papier);
+}
+
+/* ---------- les coups ---------- */
+.onglets {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.onglets button {
+  display: grid;
+  place-items: center;
+  height: 72px;
+  background: var(--encre);
+  overflow: hidden;
+}
+.onglets [aria-selected='true'] {
+  background: var(--papier);
+}
+.lecon {
+  min-height: 6.4em;
+  font-size: clamp(16px, 4.4vmin, 21px);
+  line-height: 1.3;
+  font-weight: 650;
+  text-align: center;
+  text-wrap: balance;
+}
+.lecon h2 {
+  font-size: 1.9em;
+  font-weight: 900;
+  font-stretch: 135%;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
