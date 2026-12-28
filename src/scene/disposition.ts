@@ -1,7 +1,7 @@
 import { angleSiege, melange, surEllipse, type Ellipse, type Point } from './geometrie';
 
 const ETIQUETTE_PX = 30;
-const ECHELLE_FOND = 0.62;
+const ECHELLE_FOND = 0.68;
 
 export interface Disposition {
   ellipse: Ellipse;
@@ -10,17 +10,17 @@ export interface Disposition {
 
 /** Fait tenir la table et ses `n` personnages dans la zone de l'écran qui leur est réservée. */
 export function dispose(zone: DOMRect, n: number): Disposition {
-  let taille = Math.min(zone.width * 0.2, zone.height * 0.23);
+  let taille = Math.min(zone.width * 0.15, zone.height * 0.165);
   let rx = 0;
   let ry = 0;
   for (let i = 0; i < 3; i++) {
-    const hautUtile = zone.height - ETIQUETTE_PX - taille * ECHELLE_FOND * 2.5;
+    const hautUtile = zone.height - ETIQUETTE_PX - taille * ECHELLE_FOND * 2.7;
     ry = Math.max(20, hautUtile / 2);
-    rx = Math.min(zone.width / 2 - taille * 0.85, ry * 2.1);
+    rx = Math.min(zone.width / 2 - taille * 1.15, ry * 2.1);
     ry = Math.min(ry, rx * 1.12);
-    taille = Math.min(taille, ((Math.PI * (rx + ry)) / n) * 0.95);
+    taille = Math.min(taille, ((Math.PI * (rx + ry)) / n) * 0.78);
   }
-  const jeu = zone.height - ETIQUETTE_PX - taille * ECHELLE_FOND * 2.5 - ry * 2;
+  const jeu = zone.height - ETIQUETTE_PX - taille * ECHELLE_FOND * 2.7 - ry * 2;
   const y = zone.bottom - ETIQUETTE_PX - ry - Math.max(0, jeu) / 2;
   return { ellipse: { x: zone.x + zone.width / 2, y, rx, ry }, taille };
 }

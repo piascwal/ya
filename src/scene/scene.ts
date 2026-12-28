@@ -118,7 +118,7 @@ export class Scene {
     let min = Infinity;
     for (const i of parmi) {
       const p = this.place(i);
-      const d = Math.hypot(x - p.x, (y - (p.y - p.taille * 0.8)) * 0.8);
+      const d = Math.hypot(x - p.x, (y - (p.y - p.taille)) * 0.7);
       if (d < Math.max(34, p.taille * 0.8) && d < min) {
         min = d;
         mieux = i;

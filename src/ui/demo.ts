@@ -7,6 +7,8 @@ import type { Scene } from '../scene/scene';
 
 const LOOKS = [0, 13, 26, 51, 40, 77];
 const PENSE_MS = 330;
+/** Quand on apprend un coup, on laisse le temps de regarder le geste. */
+const PENSE_LECON_MS = 850;
 
 /** Une partie qui se joue toute seule : elle anime le titre, et montre les coups. */
 export class Demo {
@@ -45,7 +47,11 @@ export class Demo {
     presente(this.scene, avant, this.etat, 0);
     this.scene.cibles = [];
     const p = this.etat.phase.t;
-    this.attend(p === 'jeu' && this.etat.vol ? DUREE_VOL_MS[this.etat.vol.coup] + PENSE_MS : 620);
+    this.attend(
+      p === 'jeu' && this.etat.vol
+        ? DUREE_VOL_MS[this.etat.vol.coup] + (this.prefere ? PENSE_LECON_MS : PENSE_MS)
+        : 620,
+    );
   }
 
   arrete(): void {

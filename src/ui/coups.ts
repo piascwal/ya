@@ -8,7 +8,7 @@ import { h } from './dom';
 import type { Navigation } from './navigation';
 
 const LECONS: Record<Coup, string> = {
-  ya: 'La balle continue vers le voisin, dans le sens des flèches.',
+  ya: 'La main gauche balaie vers la droite pour envoyer à droite, et inversement. La balle suit les flèches.',
   doume: 'Tu renvoies la balle d’où elle vient. Le sens s’inverse. Jamais de Doumé ni d’Ouzbeb juste après.',
   feu: 'Tout le monde baisse la tête : elle fait le tour et finit sur le joueur d’avant.',
   ouzbeb: 'La balle passe par-dessus ton voisin.',

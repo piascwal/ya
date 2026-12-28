@@ -46,21 +46,21 @@ export class Vedette {
 
   dessine(ctx: CanvasRenderingContext2D, zone: DOMRect, maintenant: number): void {
     const n = this.acteurs.length;
-    const taille = Math.min(zone.width / (n * 2.3), zone.height / 2.9);
+    const taille = Math.min(zone.width / (n * 2.3), zone.height / 3.2);
     // couché, le corps dépasse sous ses pieds
-    const sol = zone.bottom - taille * (this.role === 'ko' ? 0.8 : 0.35);
+    const sol = zone.bottom - taille * (this.role === 'ko' ? 1 : 0.3);
     const age = maintenant - this.debut;
     const chute = this.role === 'ko' ? 1 - borne(age / CHUTE_MS, 0, 1) ** 2 : 0;
     const saut = this.role === 'joie' ? Math.abs(Math.sin((age / SAUT_MS) * Math.PI)) * 0.5 : 0;
     this.acteurs.forEach((a, i) => {
-      const x = zone.x + (zone.width * (i + 0.5)) / n - (this.role === 'ko' ? taille * 0.7 : 0);
+      const x = zone.x + (zone.width * (i + 0.5)) / n - (this.role === 'ko' ? taille * 0.95 : 0);
       ctx.save();
       ctx.translate(x, sol - taille * (HAUTEUR_SOL + saut) - chute * (sol + taille));
       ctx.scale(taille, taille);
       const regard = { x: 0, face: 1, humeur: a.humeur, cligne: 0 };
       dessinePerso(ctx, a.look, a.pose, regard);
       ctx.restore();
-      if (this.pose) this.etourdi(ctx, x + taille * 1.35, sol - taille * 1.05, taille, maintenant);
+      if (this.pose) this.etourdi(ctx, x + taille * 1.75, sol - taille * 0.95, taille, maintenant);
     });
   }
 

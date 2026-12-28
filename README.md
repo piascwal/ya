@@ -24,6 +24,8 @@ Une faute ou un retard élimine de la manche. Le dernier debout marque un point 
 
 - **Le côté du bouton est le côté où part la balle.** Le joueur actif est toujours en bas, vu de dos :
   sa gauche est la gauche de l'écran. Les touches ont la forme d'une flèche, la piste défile dans le sens du jeu.
+- **Le Ya part de la main opposée** : la main gauche balaie de gauche à droite pour envoyer à droite, et inversement.
+  Chaque geste a un élan, un coup et une tenue (`GESTES` dans `src/scene/poses.ts`), sur un corps articulé.
 - **Une couleur par coup, plein écran** : Ya jaune, Doumé bleu, Ouzbeb vert, Boule de feu orange, Caribou rose.
   La couleur de l'écran rappelle donc le dernier coup, et ce qu'il interdit. Encre `#17131f` pour tout le reste.
 - **Le temps est une marée sombre** qui monte derrière la table, avec un battement qui s'accélère.

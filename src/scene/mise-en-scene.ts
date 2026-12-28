@@ -1,11 +1,13 @@
 import { DUREE_VOL_MS, NOMS_COUPS } from '../jeu/reglages';
 import type { Etat, Vol } from '../jeu/types';
 import { COULEURS, ENCRE } from './palette';
-import { JOIE, KO, mainLevee, poseGeste, PRET, REPOS } from './poses';
+import { JOIE, KO, mainLevee, poseElan, poseGeste, PRET, REPOS } from './poses';
+import type { Flanc } from './membres';
 import type { Scene } from './scene';
 import { Vedette } from './vedette';
 
-const TENUE_GESTE_MS = 430;
+const ELAN_MS = 75;
+const TENUE_GESTE_MS = 620;
 const FORCES = { ya: 5, doume: 13, ouzbeb: 6, feu: 15, caribou: 9 } as const;
 
 /** Vers où part la balle, à l'écran, quand le siège la lance dans ce sens. */
@@ -17,8 +19,10 @@ function versDroite(scene: Scene, v: Vol): boolean {
 function joueVol(scene: Scene, e: Etat, v: Vol): void {
   const droite = versDroite(scene, v);
   const lanceur = scene.acteurs[v.de];
-  lanceur?.prend(poseGeste(v.coup, droite), TENUE_GESTE_MS);
-  lanceur?.impulsion('ecrase', -7);
+  // Ya et Boule de feu : la main opposée balaie vers l'arrivée ; Doumé : la main du côté où l'on renvoie
+  const balaie = v.coup === 'ya' || v.coup === 'feu';
+  const main: Flanc | null = balaie ? (droite ? -1 : 1) : null;
+  lanceur?.frappe(poseElan(v.coup, droite), poseGeste(v.coup, droite), ELAN_MS, TENUE_GESTE_MS, main);
   if (lanceur) lanceur.humeur = 'effort';
   const cible = scene.acteurs[v.vers];
   if (cible && v.vers !== v.de) cible.humeur = 'oh';

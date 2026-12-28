@@ -3,6 +3,7 @@ import type { Acteur } from './acteur';
 import type { Place } from './disposition';
 import { borne, type Point } from './geometrie';
 import { COULEURS, ENCRE, PAPIER } from './palette';
+import { dessineTrace } from './trace';
 import { dessinePerso, HAUTEUR_SOL } from './perso';
 
 type Ctx = CanvasRenderingContext2D;
@@ -23,6 +24,7 @@ export function dessineActeur(ctx: Ctx, a: Acteur, p: Place, j: Joueur, balle: P
   ctx.translate(0, -(HAUTEUR_SOL + a.pose.saut) * s);
   ctx.scale(s, s * souffle);
   const vers = borne((balle.x - p.x) / (p.taille * 4), -1, 1);
+  dessineTrace(ctx, a.trace);
   dessinePerso(ctx, a.look, a.pose, {
     x: borne(-Math.cos(p.angle) * 0.7 + vers * 0.6, -1, 1),
     face: -Math.sin(p.angle),
@@ -67,7 +69,7 @@ export function dessineEtiquette(ctx: Ctx, p: Place, j: Joueur): void {
 /** La flèche qui rebondit au-dessus d'un personnage désignable. */
 export function dessineFleche(ctx: Ctx, p: Place, t: number, couleur: string): void {
   const r = borne(p.taille * 0.2, 7, 18);
-  const y = p.y - p.taille * 1.95 - Math.abs(Math.sin(t / 220)) * r * 0.8;
+  const y = p.y - p.taille * 2.5 - Math.abs(Math.sin(t / 220)) * r * 0.8;
   ctx.beginPath();
   ctx.moveTo(p.x - r, y - r);
   ctx.lineTo(p.x + r, y - r);

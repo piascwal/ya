@@ -58,7 +58,7 @@ export class Balle {
     } else {
       const p = place(this.porteur);
       this.echelle = p.taille;
-      const cible = { x: p.x, y: p.y - p.taille * (1.78 + Math.abs(Math.sin(maintenant / 190)) * 0.28) };
+      const cible = { x: p.x, y: p.y - p.taille * (2.45 + Math.abs(Math.sin(maintenant / 190)) * 0.28) };
       this.position = {
         x: melange(this.position.x, cible.x, 0.35),
         y: melange(this.position.y, cible.y, 0.35),
@@ -78,12 +78,12 @@ export class Balle {
       p = { x: melange(a.x, b.x, e), y: melange(a.y, b.y, e), taille: melange(a.taille, b.taille, e) };
     } else p = place(v.de + v.places * e);
     this.echelle = p.taille;
-    return { x: p.x, y: p.y - p.taille * (0.95 + Math.sin(Math.PI * t) * BONDS[v.coup]) };
+    return { x: p.x, y: p.y - p.taille * (1 + Math.sin(Math.PI * t) * BONDS[v.coup]) };
   }
 
   dessine(ctx: CanvasRenderingContext2D): void {
     if (!this.visible) return;
-    const r = this.echelle * 0.27;
+    const r = this.echelle * 0.31;
     if (this.vol) {
       ctx.fillStyle = PAPIER;
       for (let i = this.trainee.length - 1; i > 0; i--) {

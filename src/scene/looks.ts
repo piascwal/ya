@@ -4,12 +4,13 @@ import { ENCRE, PAPIER, PEAUX } from './palette';
 export interface Look {
   peau: string;
   accent: string;
-  corps: number;
+  bras: string;
+  tete: number;
   coiffe: number;
   yeux: number;
 }
 
-const NB_CORPS = 4;
+const NB_TETES = 4;
 const NB_COIFFES = 8;
 const NB_YEUX = 3;
 /** Nombre de graines utiles : au-delà, les apparences se répètent. */
@@ -18,10 +19,12 @@ export const NB_LOOKS = PEAUX.length * NB_COIFFES * NB_YEUX;
 export function lookDe(graine: number): Look {
   const g = Math.abs(Math.trunc(graine)) % NB_LOOKS;
   const tour = Math.floor(g / PEAUX.length);
+  const peau = PEAUX[g % PEAUX.length]!;
   return {
-    peau: PEAUX[g % PEAUX.length]!,
+    peau,
+    bras: peau,
     accent: PEAUX[(g * 5 + 4 + tour) % PEAUX.length]!,
-    corps: (g + tour) % NB_CORPS,
+    tete: (g + tour) % NB_TETES,
     coiffe: (g * 3 + tour) % NB_COIFFES,
     yeux: (g + tour * 2) % NB_YEUX,
   };
@@ -39,7 +42,7 @@ export function peint(ctx: Ctx, couleur: string, trait: number): void {
   ctx.stroke();
 }
 
-/** Rayons des coins du corps (haut, bas) pour chaque silhouette. */
+/** Rayons des coins de la tête (haut, bas) pour chaque silhouette. */
 const COINS: [number, number][] = [
   [0.5, 0.42],
   [0.28, 0.28],
@@ -47,15 +50,15 @@ const COINS: [number, number][] = [
   [0.24, 0.46],
 ];
 
-export function traceCorps(ctx: Ctx, corps: number): void {
-  const [h, b] = COINS[corps] ?? COINS[0]!;
+export function traceTete(ctx: Ctx, tete: number): void {
+  const [h, b] = COINS[tete] ?? COINS[0]!;
   ctx.beginPath();
-  ctx.roundRect(-0.5, -0.62, 1, 1.24, [h, h, b, b]);
+  ctx.roundRect(-0.5, -0.62, 1, 0.9, [h, h, b * 0.8, b * 0.8]);
 }
 
 const HAUT = -0.62;
 
-/** Ce qui dépasse derrière la tête ; dessiné avant le corps. */
+/** Ce qui dépasse derrière la tête ; dessiné avant elle. */
 export function dessineCoiffe(ctx: Ctx, l: Look, trait: number): void {
   ctx.beginPath();
   switch (l.coiffe) {
@@ -98,7 +101,7 @@ export function dessineCoiffe(ctx: Ctx, l: Look, trait: number): void {
   peint(ctx, l.accent, trait);
 }
 
-/** Ce qui se pose sur la tête ; dessiné après le corps, dans son contour. */
+/** Ce qui se pose sur la tête ; dessiné après elle. */
 export function dessineCouvreChef(ctx: Ctx, l: Look, trait: number, deDos: boolean): void {
   if (l.coiffe === 6) {
     // bonnet
