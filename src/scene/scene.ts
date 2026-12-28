@@ -1,13 +1,13 @@
 import type { Joueur, Sens, Vol } from '../jeu/types';
 import { Acteur } from './acteur';
 import { Balle } from './balle';
+import { Bois, mainEcran } from './bois';
 import { dispose, placeDe, type Disposition, type Place } from './disposition';
 import { Fond } from './fond';
 import { borne, plusProche, sortieCubique } from './geometrie';
 import { dessineActeur, dessineEtiquette, dessineFleche } from './habillage';
 import { lookDe } from './looks';
-import { dessineLien, DUREE_LIEN_MS, mainEcran } from './lien';
-import { ENCRE, PAPIER } from './palette';
+import { COULEURS, ENCRE, PAPIER } from './palette';
 import { Particules } from './particules';
 import { Piste } from './piste';
 import { ESQUIVE } from './poses';
@@ -18,13 +18,6 @@ const DPR_MAX = 2;
 const IMAGE_MAX_S = 0.05;
 const NOMS_TOUS_MAX = 9;
 const calme = matchMedia('(prefers-reduced-motion: reduce)');
-
-/** Une main levée, liée aux bois du lanceur d'un Caribou. */
-interface Lien {
-  lanceur: number;
-  voisin: number;
-  debut: number;
-}
 
 interface Voyage {
   de: number;
@@ -47,12 +40,14 @@ export class Scene {
   vedette: Vedette | null = null;
   /** le gros plan du Caribou, par-dessus la table */
   sceau: Sceau | null = null;
-  liens: Lien[] = [];
+  /** les voisins venus coller leurs mains sur la tête du lanceur d'un Caribou */
+  bois: Bois | null = null;
   /** personnages désignables, marqués d'une flèche */
   cibles: number[] = [];
   avecNoms = true;
   surArrivee: (v: Vol) => void = () => {};
   surImpact: () => void = () => {};
+  surContact: () => void = () => {};
   surScelle: () => void = () => {};
   /** part du temps écoulée à cet instant, ou null */
   chrono: () => number | null = () => null;
@@ -106,15 +101,14 @@ export class Scene {
   /** Repart d'une scène nue : chaque écran n'allume que ce dont il a besoin. */
   vide(zone: HTMLElement | null): void {
     this.zone = zone;
-    this.vedette = this.sceau = null;
-    this.liens = [];
+    this.vedette = this.sceau = this.bois = null;
     this.cibles = [];
     this.chrono = () => null;
     this.fond.rayons = false;
     this.piste.depart = null;
     this.balle.visible = false;
     this.surArrivee = () => {};
-    this.surImpact = this.surScelle = () => {};
+    this.surImpact = this.surContact = this.surScelle = () => {};
   }
 
   secoue(force: number): void {
@@ -127,12 +121,21 @@ export class Scene {
     return placeDe(d, siege, this.camera(performance.now()), n);
   }
 
+  /** Où se tient vraiment un personnage : à sa place, ou auprès du lanceur d'un Caribou. */
+  position(siege: number): Place {
+    const ici = this.place(siege);
+    if (!this.bois) return ici;
+    const la = this.place(this.bois.lanceur);
+    const tete = la.taille * (1 + (this.acteurs[this.bois.lanceur]?.pose.grand ?? 0));
+    return this.bois.deplace(siege, ici, la, tete, this.largeur, performance.now());
+  }
+
   /** Le personnage sous le doigt, parmi ceux donnés, ou null. */
   sous(x: number, y: number, parmi: number[]): number | null {
     let mieux: number | null = null;
     let min = Infinity;
     for (const i of parmi) {
-      const p = this.place(i);
+      const p = this.position(i);
       const d = Math.hypot(x - p.x, (y - (p.y - p.taille)) * 0.7);
       if (d < Math.max(34, p.taille * 0.8) && d < min) {
         min = d;
@@ -191,24 +194,27 @@ export class Scene {
     if (s.avance(dt, maintenant)) {
       const c = s.centre(zone);
       this.secoue(26);
-      this.particules.impact(c.x, c.y, ENCRE, Math.min(zone.width, zone.height) * 0.14, 34);
+      this.particules.impact(c.x, c.y, COULEURS.caribou, Math.min(zone.width, zone.height) * 0.14, 34);
       this.surScelle();
     }
-    const p = this.place(this.liens[0]?.lanceur ?? this.balle.porteur);
+    const p = this.position(this.bois?.lanceur ?? this.balle.porteur);
     s.dessine(this.ctx, this.largeur, this.hauteur, zone, { x: p.x, y: p.y - p.taille }, maintenant);
     if (s.fini) this.sceau = null;
   }
 
-  private dessineLiens(maintenant: number): void {
-    for (const { lanceur, voisin, debut } of this.liens) {
-      const [a, b] = [this.acteurs[voisin], this.acteurs[lanceur]];
-      if (!a || !b) continue;
-      const [ici, la] = [this.place(voisin), this.place(lanceur)];
-      const aGauche = ici.x < la.x;
-      const de = mainEcran(a, ici, ici.taille, aGauche ? 1 : -1);
-      const vers = mainEcran(b, la, la.taille, aGauche ? -1 : 1);
-      dessineLien(this.ctx, de, vers, la.taille * 0.8, (maintenant - debut) / DUREE_LIEN_MS, maintenant);
+  /** Une main vient de claquer sur la tête du lanceur. */
+  private colle(maintenant: number): void {
+    const { bois } = this;
+    if (!bois) return;
+    for (const i of bois.contacts(maintenant)) {
+      const p = this.position(i);
+      const main = mainEcran(this.acteurs[i]!, p, p.taille, bois.cote(i) === -1 ? 1 : -1);
+      this.particules.impact(main.x, main.y, PAPIER, p.taille * 0.55, 16);
+      this.acteurs[bois.lanceur]?.impulsion('ecrase', -6);
+      this.secoue(10);
+      this.surContact();
     }
+    if (bois.fini) this.bois = null;
   }
 
   private table(d: Disposition, dt: number, maintenant: number): void {
@@ -216,18 +222,20 @@ export class Scene {
     this.piste.avance(dt, this.sens);
     if (this.piste.depart !== null) this.piste.depart = this.place(this.balle.porteur).angle;
     this.piste.dessine(this.ctx, d.ellipse);
-    const arrive = this.balle.avance(maintenant, (s) => this.place(s), this.particules);
+    this.balle.hausse = this.acteurs[this.balle.porteur]?.pose.grand ?? 0;
+    const arrive = this.balle.avance(maintenant, (s) => this.position(s), this.particules);
     const survol = this.balle.survole(maintenant);
-    const rang = this.joueurs.map((_, i) => ({ i, p: this.place(i) })).sort((a, b) => a.p.y - b.p.y);
+    const rang = this.joueurs.map((_, i) => ({ i, p: this.position(i) })).sort((a, b) => a.p.y - b.p.y);
     for (const { i, p } of rang) {
       const a = this.acteurs[i]!;
       if (survol !== null && this.baisseLaTete(i, survol, n)) a.prend(ESQUIVE, 130);
       a.avance(dt, maintenant);
       dessineActeur(this.ctx, a, p, this.joueurs[i]!, this.balle.position, maintenant);
     }
-    this.dessineLiens(maintenant);
+    this.colle(maintenant);
     for (const { i, p } of rang) if (this.nomVisible(i, n)) dessineEtiquette(this.ctx, p, this.joueurs[i]!);
-    if (!this.sceau) for (const i of this.cibles) dessineFleche(this.ctx, this.place(i), maintenant, ENCRE);
+    if (!this.sceau)
+      for (const i of this.cibles) dessineFleche(this.ctx, this.position(i), maintenant, ENCRE);
     this.balle.dessine(this.ctx);
     if (this.balle.choc) this.bloque();
     if (arrive) this.surArrivee(arrive);
@@ -251,6 +259,7 @@ export class Scene {
 
   private nomVisible(i: number, n: number): boolean {
     if (!this.avecNoms) return false;
+    if (this.bois?.cote(i)) return false;
     if (n <= NOMS_TOUS_MAX || i === this.balle.porteur) return true;
     return Math.sin(this.place(i).angle) > 0.75;
   }

@@ -11,14 +11,17 @@ export function sonne(scene: Scene, avant: Etat | null, e: Etat): void {
     const droite = -Math.sin(scene.place(de).angle) * sens > 0;
     return bruitCoup(coup, droite, de);
   }
-  if (p.t === 'caribou' && avant?.phase.t === 'jeu') bruitCoup('caribou', true, e.courant);
-  else if (p.t === 'caribou') bruits.main();
-  else if (p.t === 'cible') {
-    bruits.main();
+  if (p.t === 'caribou') {
+    if (avant?.phase.t === 'jeu') bruitCoup('caribou', true, e.courant);
+    scene.surContact = () => {
+      bruits.claque();
+      vibre(35);
+    };
+  } else if (p.t === 'cible') {
     bruits.monte();
     scene.surScelle = () => {
-      bruits.scelle();
-      vibre([40, 30, 90]);
+      bruits.esprit();
+      vibre([60, 500, 40, 30, 200]);
     };
   } else if (p.t === 'perdu') {
     bruits.chute();

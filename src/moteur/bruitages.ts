@@ -5,6 +5,8 @@ const HAUTEURS_VOIX = [150, 190, 230, 170, 260, 210, 290, 180];
 
 /** La balle percute l'avant-bras un peu après le geste. */
 const CONTACT_DOUME_S = 0.24;
+/** L'esprit du caribou brame un peu après avoir jailli. */
+const BRAME_S = 0.63;
 
 /** Le son part du côté où part la balle. */
 export function bruitCoup(coup: Coup, versDroite: boolean, joueur: number): void {
@@ -40,13 +42,29 @@ export const bruits = {
   battement: (urgence: number) =>
     son.note({ de: 70 + urgence * 50, a: 40, duree: 0.13, type: 'sine', force: 0.45 + urgence * 0.4 }),
   main: () => son.note({ de: 440, a: 880, duree: 0.13, type: 'square', force: 0.16 }),
-  scelle: () => [262, 330, 392, 523].forEach((f, i) => son.note({ de: f, duree: 0.22, retard: i * 0.06 })),
+  /** une main se colle sur la tête du lanceur d'un Caribou */
+  claque: () => {
+    son.souffle(2200, 500, 0.09, 0.75);
+    son.note({ de: 210, a: 80, duree: 0.14, type: 'sine', force: 0.7 });
+  },
+  /** l'esprit jaillit, puis brame */
+  esprit: () => {
+    son.note({ de: 95, a: 36, duree: 0.7, type: 'sine', force: 1 });
+    son.souffle(300, 3200, 0.55, 0.6);
+    [392, 523, 659, 784].forEach((f, i) => son.note({ de: f, duree: 0.3, force: 0.22, retard: i * 0.07 }));
+    for (const [de, a, force] of [
+      [104, 82, 0.4],
+      [157, 122, 0.3],
+      [211, 166, 0.16],
+    ] as const)
+      son.note({ de, a, duree: 0.8, type: 'sawtooth', force, retard: BRAME_S });
+    son.souffle(420, 260, 0.75, 0.45, 0, BRAME_S);
+  },
   decompte: (dernier: boolean) =>
     son.note({ de: dernier ? 880 : 440, duree: dernier ? 0.4 : 0.14, type: 'square', force: 0.18 }),
-  /** la tension monte jusqu'au Caribou scellé */
+  /** la tension monte jusqu'à l'esprit du Caribou */
   monte: () => {
-    son.note({ de: 82, a: 330, duree: 1.35, type: 'sawtooth', force: 0.2, retard: 0.2 });
-    [0.72, 1.04].forEach((retard, i) => son.note({ de: 392 * (1 + i / 3), duree: 0.2, force: 0.35, retard }));
+    son.note({ de: 82, a: 330, duree: 0.95, type: 'sawtooth', force: 0.2, retard: 0.4 });
   },
   chute: () => son.note({ de: 900, a: 130, duree: 0.42, type: 'sine', force: 0.4 }),
   ecrasement: () => {

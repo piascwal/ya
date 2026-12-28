@@ -20,8 +20,10 @@ export interface Pose {
   fente: number;
   ecrase: number;
   saut: number;
-  /** doigts écartés : les bois du caribou */
+  /** doigts écartés de la main levée : un bois de caribou */
   doigts: number;
+  /** ces doigts penchent vers l'extérieur du corps (1) ou vers l'intérieur (-1) */
+  evase: number;
   /** main tendue à plat */
   plat: number;
   /** biceps gonflé du Doumé, de -1 (bras gauche) à 1 (bras droit) */
@@ -45,6 +47,7 @@ export const REPOS: Pose = {
   ecrase: 1,
   saut: 0,
   doigts: 0,
+  evase: 1,
   plat: 0,
   biceps: 0,
   tourne: 0,
@@ -168,19 +171,19 @@ const GESTES: Record<Coup, Geste> = {
       ecrase: 1.04,
     },
   },
-  // les mains contre la tête, doigts écartés : les bois du caribou
+  // il cherche ses bois : les mains à la tête, vide, puis les poings aux hanches, il attend celles des voisins
   caribou: {
-    elan: { ...REPOS, gx: -0.5, gy: -0.1, dx: 0.5, dy: -0.1, pliG: -0.6, pliD: 0.6, accroupi: 0.22 },
+    elan: { ...REPOS, gx: -0.5, gy: -0.62, dx: 0.5, dy: -0.62, pliG: -0.9, pliD: 0.9, accroupi: 0.2 },
     coup: {
       ...REPOS,
-      gx: -0.66,
-      gy: -0.84,
-      dx: 0.66,
-      dy: -0.84,
-      pliG: -0.85,
-      pliD: 0.85,
-      doigts: 1,
+      gx: -0.42,
+      gy: 0.4,
+      dx: 0.42,
+      dy: 0.4,
+      pliG: 0.75,
+      pliD: -0.75,
       accroupi: 0.1,
+      grand: 0.3,
     },
   },
 };
@@ -234,8 +237,8 @@ export const JOIE: Pose = {
   ecrase: 1.05,
 };
 
-/** Main levée, à l'écran : `versDroite` choisit laquelle. */
-export function mainLevee(versDroite: boolean): Pose {
-  const p: Pose = { ...REPOS, dx: 0.6, dy: -1.24, pliD: 0.1, penche: -0.06, plat: 0.6 };
+/** La main d'un voisin collée sur la tête du lanceur, doigts écartés : un des deux bois. */
+export function mainSurTete(versDroite: boolean): Pose {
+  const p: Pose = { ...REPOS, dx: 0.9, dy: -0.98, pliD: 0.25, doigts: 1.3, evase: -1, fente: 0.4 };
   return oriente(p, versDroite);
 }

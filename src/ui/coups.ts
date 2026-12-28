@@ -12,7 +12,8 @@ const LECONS: Record<Coup, string> = {
   doume: 'Tu renvoies la balle d’où elle vient. Le sens s’inverse. Jamais de Doumé ni d’Ouzbeb juste après.',
   feu: 'Tout le monde baisse la tête : elle fait le tour et finit sur le joueur d’avant.',
   ouzbeb: 'La balle passe par-dessus ton voisin.',
-  caribou: 'Tes deux voisins lèvent la main, puis tu vises qui tu veux. Après, seul un Ya est permis.',
+  caribou:
+    'Tes deux voisins collent leur main sur ta tête : ce sont tes bois. Puis tu vises qui tu veux. Après, que des Ya.',
 };
 
 /** Les cinq coups, montrés par les personnages. */

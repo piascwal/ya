@@ -30,7 +30,10 @@ const PHRASES: Record<Cause, string[]> = {
     '{nom} vient de l’apprendre à ses dépens.',
     '{nom} n’a pas respecté le calme après le Caribou.',
   ],
-  main: ['La main de {nom} est restée dans sa poche.', '{nom} a laissé le Caribou tout seul.'],
+  main: [
+    'La main de {nom} est restée dans sa poche. Un caribou à un seul bois, bravo.',
+    '{nom} a laissé le Caribou tout seul.',
+  ],
   non: ['La table a parlé, {nom}.'],
   conteste: ['Contestation acceptée. Désolé, {nom}.'],
 };
