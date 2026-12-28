@@ -8,7 +8,7 @@ import {
 } from '../jeu/reglages';
 import type { Regles } from '../jeu/types';
 import { garde, lis } from '../moteur/stockage';
-import { NB_LOOKS } from '../scene/looks';
+import { lookRobot, NB_LOOKS } from '../scene/looks';
 
 export interface Profil {
   nom: string;
@@ -43,7 +43,11 @@ const sontRegles = (v: unknown): v is Regles =>
   Object.keys(REGLES_DEFAUT).every((c) => typeof (v as Record<string, unknown>)[c] === 'boolean');
 const estTemps = (v: unknown): v is number => PALIERS_TEMPS_MS.includes(v as number);
 
-const EQUIPE_DEFAUT: Profil[] = [0, 13, 26, 51].map((look) => ({ nom: '', look }));
+/** À la première ouverture, on peut jouer tout de suite, même seul. */
+const EQUIPE_DEFAUT: Profil[] = [
+  { nom: '', look: 0 },
+  ...['Bip', 'Zap', 'Boulon'].map((nom, i) => ({ nom, look: lookRobot(i), robot: true })),
+];
 
 /** Réglages choisis, retrouvés à la prochaine ouverture. */
 export const prefs = {

@@ -1,7 +1,8 @@
 # YA
 
 Le jeu de réflexes et de gestes, à jouer autour d'une table : **chacun son téléphone en Wi-Fi**
-(ou par Internet avec un code), ou **un seul téléphone** qui passe de main en main.
+(ou par Internet avec un code), ou **un seul téléphone**, pour une personne
+contre des bots ou pour plusieurs qui se le passent.
 
 Jouer : <https://piascwal.github.io/ya/>
 

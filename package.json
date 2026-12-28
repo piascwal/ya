@@ -1,6 +1,6 @@
 {
   "name": "ya",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "description": "YA : le jeu de réflexes et de gestes, sur un seul téléphone ou chacun le sien en Wi-Fi.",
   "type": "module",

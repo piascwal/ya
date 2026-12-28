@@ -29,7 +29,7 @@ export function ouvreTitre(nav: Navigation, message?: string): void {
         'nav',
         { class: 'pied' },
         principal('En Wi-Fi', () => nav.wifi(), 'wifi'),
-        principal('Un téléphone', () => nav.equipe(), 'telephone'),
+        principal('Jeu', () => nav.equipe(), 'telephone'),
         h('p', { class: 'version' }, `v${VERSION}`),
       ),
     ),
