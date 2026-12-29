@@ -1,4 +1,4 @@
-import type { Cause } from './types';
+import type { Cause, Etat, Phase } from './types';
 
 const PHRASES: Record<Cause, string[]> = {
   temps: [
@@ -37,6 +37,43 @@ const PHRASES: Record<Cause, string[]> = {
   non: ['La table a parlé, {nom}.'],
   conteste: ['Contestation acceptée. Désolé, {nom}.'],
 };
+
+const CADEAU_POUR_UN = [
+  'Félicitations {nom}, tu l’as bien mérité.',
+  '{gagnant} a pensé à toi, {nom}. Touchant.',
+  'Rien de personnel, {nom}. Enfin, si.',
+  '{nom} rêvait d’un cadeau. Pas de celui-là.',
+  'Ne nous remercie pas, {nom}. Remercie {gagnant}.',
+];
+const CADEAU_POUR_TOUS = [
+  '{gagnant} n’oublie personne. Quelle générosité.',
+  'Servez-vous, c’est {gagnant} qui régale.',
+  'Un petit souvenir de {gagnant}. Ni repris, ni échangé.',
+  '{gagnant} partage tout. Surtout les ennuis.',
+  'De la part de {gagnant}, avec toute son affection.',
+];
+const SOULAGEMENT = [
+  'Et {gagnant} perd un malus. Comme par hasard.',
+  '{gagnant} y voit déjà plus clair. Quelle chance.',
+  'Un malus de moins pour {gagnant}. On est ravis.',
+];
+
+/** Les phrases de la remise des malus : les mêmes sur tous les appareils, car tirées de l'état du jeu. */
+export function phrasesRemise(
+  e: Etat,
+  p: Extract<Phase, { t: 'remise' }>,
+): { cadeau: string; soulage: string } {
+  const gagnant = e.joueurs[p.vainqueur]!;
+  const nom = e.joueurs[p.touches[0]!]!.nom;
+  // une autre à chaque manche, et pas toujours la même au début d’une partie
+  const tirage = e.manche + e.joueurs[0]!.look;
+  const dit = (choix: string[]): string =>
+    choix[tirage % choix.length]!.replace('{nom}', nom).replace('{gagnant}', gagnant.nom);
+  return {
+    cadeau: dit(p.touches.length > 1 ? CADEAU_POUR_TOUS : CADEAU_POUR_UN),
+    soulage: p.soulage ? dit(SOULAGEMENT) : '',
+  };
+}
 
 export function phraseDefaite(cause: Cause, nom: string, hasard = Math.random()): string {
   const choix = PHRASES[cause];

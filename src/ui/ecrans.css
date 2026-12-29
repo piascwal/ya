@@ -270,6 +270,9 @@ input::placeholder {
 .option + .option {
   border-top: 3px solid var(--encre);
 }
+[data-regle='malus'][aria-checked='false'] + [data-regle='malusTous'] {
+  display: none;
+}
 .options {
   display: grid;
 }

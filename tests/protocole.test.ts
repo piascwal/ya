@@ -7,35 +7,38 @@ import type { Etat } from '../src/jeu/types';
 import { plusRecente } from '../src/moteur/version';
 import { nettoieNom, valideAction, valideMsgClient, valideMsgHote } from '../src/reseau/protocole';
 
-const partie = (n: number): Etat =>
+const partie = (n: number, malusTous = true): Etat =>
   nouvellePartie(
     Array.from({ length: n }, (_, i) => ({ nom: `Éva ${i}`, look: i })),
-    REGLES_DEFAUT,
+    { ...REGLES_DEFAUT, malusTous },
     3000,
   );
 const vue = (etat: unknown) => ({ t: 'vue', moi: 0, etat, chrono: null, pause: false });
 const parLeReseau = (o: unknown): unknown => JSON.parse(JSON.stringify(o));
 
 describe('messages', () => {
-  it('chaque état d’une longue partie traverse le réseau intact', () => {
-    let e = partie(6);
-    for (let i = 0; i < 400; i++) {
-      expect(valideMsgHote(parLeReseau(vue(e)))).toEqual(vue(e));
-      // un joueur sur sept laisse filer le temps : la partie avance par éliminations
-      const enJeu = ['jeu', 'caribou', 'cible'].includes(e.phase.t);
-      const a =
-        e.phase.t === 'malus'
-          ? ({ t: 'malus', qui: e.phase.vainqueur === 0 ? 1 : 0 } as const)
-          : enJeu && i % 7 === 0
-            ? ({ t: 'temps' } as const)
-            : actionRobot(e)!;
-      const suivant = applique(e, a, 1000);
-      expect(suivant).not.toBe(e);
-      expect(suivant.joueurs[suivant.courant]!.elimine).toBe(false);
-      e = suivant;
-    }
-    expect(e.manche).toBeGreaterThan(3);
-  });
+  it.each([true, false])(
+    'chaque état d’une longue partie traverse le réseau intact (malus à tous : %s)',
+    (tous) => {
+      let e = partie(6, tous);
+      for (let i = 0; i < 400; i++) {
+        expect(valideMsgHote(parLeReseau(vue(e)))).toEqual(vue(e));
+        // un joueur sur sept laisse filer le temps : la partie avance par éliminations
+        const enJeu = ['jeu', 'caribou', 'cible'].includes(e.phase.t);
+        const a =
+          e.phase.t === 'malus'
+            ? ({ t: 'malus', qui: e.phase.vainqueur === 0 ? 1 : 0 } as const)
+            : enJeu && i % 7 === 0
+              ? ({ t: 'temps' } as const)
+              : actionRobot(e)!;
+        const suivant = applique(e, a, 1000);
+        expect(suivant).not.toBe(e);
+        expect(suivant.joueurs[suivant.courant]!.elimine).toBe(false);
+        e = suivant;
+      }
+      expect(e.manche).toBeGreaterThan(3);
+    },
+  );
   it('rejette ce qui déborde', () => {
     const e = partie(3);
     expect(valideMsgHote(vue({ ...e, courant: 3 }))).toBeNull();

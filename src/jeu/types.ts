@@ -24,6 +24,8 @@ export interface Regles {
   bonCote: boolean;
   yaApresCaribou: boolean;
   malus: boolean;
+  /** le malus va à tous les autres joueurs, pas à un seul choisi par le gagnant */
+  malusTous: boolean;
 }
 
 export type Cause =
@@ -50,6 +52,8 @@ export type Phase =
   | { t: 'perdu'; qui: number[]; cause: Cause; joue: CoupJoue | null; phrase: string }
   | { t: 'victoire'; vainqueur: number }
   | { t: 'malus'; vainqueur: number }
+  /** le malus tombe sur `touches` ; `soulage` : le gagnant en perd un */
+  | { t: 'remise'; vainqueur: number; touches: number[]; soulage: boolean }
   | { t: 'bilan'; vainqueur: number }
   | { t: 'fin'; vainqueur: number };
 

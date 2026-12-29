@@ -7,7 +7,7 @@ export const VICTOIRES_POUR_GAGNER = 6;
 export const NOM_MAX = 14;
 
 const TEMPS_MAX_S = 15;
-export const TEMPS_DEFAUT_MS = 5000;
+export const TEMPS_DEFAUT_MS = 2000;
 export const PALIERS_TEMPS_MS = [
   250,
   500,
@@ -21,6 +21,7 @@ export const REGLES_DEFAUT: Regles = {
   bonCote: true,
   yaApresCaribou: true,
   malus: true,
+  malusTous: true,
 };
 
 export const LIBELLES_REGLES: Record<keyof Regles, string> = {
@@ -28,7 +29,8 @@ export const LIBELLES_REGLES: Record<keyof Regles, string> = {
   doumeSurDoume: 'Jamais Doumé sur Doumé',
   ouzbebSurDoume: 'Jamais Ouzbeb sur Doumé',
   yaApresCaribou: 'Après Caribou, que Ya',
-  malus: 'Malus au choix du gagnant',
+  malus: 'Le gagnant donne un malus',
+  malusTous: 'Malus à tous les autres',
 };
 
 export const NOMS_COUPS: Record<Coup, string> = {
@@ -53,6 +55,20 @@ export const DUREE_DECOMPTE_MS = 2600;
 export const DUREE_APPEL_CARIBOU_MS = 600;
 /** La seconde main se pose, l'esprit du caribou jaillit : tout cela avant que le lanceur ne choisisse. */
 export const DUREE_SCELLE_MS = 3500;
+
+/** Remise des malus : les cadeaux tombent l'un après l'autre, puis le gagnant perd un des siens. */
+const PREMIER_CADEAU_MS = 1400;
+const ECART_CADEAUX_MS = 300;
+const CADEAUX_MAX_MS = 1200;
+export const FRAPPE_CADEAU_MS = 200;
+const AVANT_SOULAGE_MS = 1700;
+const FIN_REMISE_MS = 2400;
+export const chuteCadeau = (rang: number, nombre: number): number =>
+  PREMIER_CADEAU_MS + rang * Math.min(ECART_CADEAUX_MS, CADEAUX_MAX_MS / nombre);
+export const instantSoulage = (nombre: number): number =>
+  chuteCadeau(nombre - 1, nombre) + FRAPPE_CADEAU_MS + AVANT_SOULAGE_MS;
+export const dureeRemiseMs = (nombre: number, soulage: boolean): number =>
+  (soulage ? instantSoulage(nombre) : chuteCadeau(nombre - 1, nombre)) + FIN_REMISE_MS;
 
 /** Temps d'animation avant que le chronomètre du tour ne parte. */
 export function preambuleMs(e: Etat): number {

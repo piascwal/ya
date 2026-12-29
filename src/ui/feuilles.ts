@@ -59,16 +59,18 @@ export function feuilleRegles(): void {
       'div',
       { class: 'options' },
       reglageTemps(),
-      ...cles.map((c) =>
-        option(
+      ...cles.map((c) => {
+        const ligne = option(
           LIBELLES_REGLES[c],
           () => prefs.regles[c],
           () => {
             prefs.regles[c] = !prefs.regles[c];
             gardePrefs();
           },
-        ),
-      ),
+        );
+        ligne.dataset.regle = c;
+        return ligne;
+      }),
     ),
     h(
       'div',
@@ -128,7 +130,12 @@ const clavier = (): HTMLElement[] =>
   matchMedia('(any-pointer: fine)').matches ? [h('h2', {}, 'Clavier'), commandes()] : [];
 
 export function feuilleReglages(): void {
-  ouvreFeuille('Réglages', [appareil(), ...clavier(), h('p', { class: 'version pousse' }, `v${VERSION}`)]);
+  ouvreFeuille('Réglages', [
+    h('div', { class: 'options' }, reglageTemps()),
+    appareil(),
+    ...clavier(),
+    h('p', { class: 'version pousse' }, `v${VERSION}`),
+  ]);
 }
 
 /** La pause : reprendre, régler, ou quitter. */

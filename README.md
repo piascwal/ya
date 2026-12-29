@@ -19,7 +19,9 @@ La balle tourne. Celui qui l'a joue un coup avant la fin du temps, et mime le ge
 | **Caribou**      | à qui l'on veut, une fois que les deux voisins ont collé leur main sur sa tête ; ensuite, que des Ya |
 
 Une faute ou un retard élimine de la manche. Le dernier debout marque un point et donne un malus
-(flou, secousses, touches mélangées). Six manches gagnées font la partie. **NON** : la table élimine un tricheur.
+à tous les autres (flou, secousses, touches mélangées), ou à un seul joueur de son choix selon le réglage, et en perd
+un lui-même. Le tour dure
+2 secondes par défaut, réglable. Six manches gagnées font la partie. **NON** : la table élimine un tricheur.
 
 **Sur son propre appareil, on peut jouer à tout moment, et jouer hors de son tour fait perdre.** L'hôte juge
 sur ce que le joueur voyait en touchant (`src/jeu/arbitrage.ts`), pas sur l'ordre d'arrivée des messages. Au Caribou,
@@ -39,6 +41,9 @@ téléphone, il garde sa place et la règle du « à tout moment » s'applique.
 - **Le Caribou est le clou du jeu** : le lanceur n'a pas de bois, ce sont les mains de ses deux voisins, qui
   viennent se coller sur sa tête (`src/scene/bois.ts`). Rien de magique dans ce geste, il est physique. Quand les deux
   y sont, l'esprit du caribou jaillit et brame (`sceau.ts`, `esprit.ts`), puis le lanceur choisit, en temps limité.
+- **Un malus est une étoile** qui tourne autour de la tête, à la table comme à la remise (`src/scene/remise.ts`) : le
+  gagnant de la manche offre un paquet cadeau à chaque victime, puis perd lui-même une étoile. Le ton est ironique, et
+  chaque appareil dit à son joueur ce qui lui arrive.
 - **Une couleur par coup, plein écran** : Ya jaune, Doumé bleu, Ouzbeb vert, Boule de feu orange, Caribou rose.
   La couleur de l'écran rappelle donc le dernier coup, et ce qu'il interdit. Encre `#17131f` pour tout le reste.
 - **Le temps est une marée sombre** qui monte derrière la table, avec un battement qui s'accélère.

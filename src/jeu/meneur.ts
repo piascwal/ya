@@ -1,4 +1,4 @@
-import { DUREE_DECOMPTE_MS, preambuleMs, VICTOIRES_POUR_GAGNER } from './reglages';
+import { DUREE_DECOMPTE_MS, dureeRemiseMs, preambuleMs, VICTOIRES_POUR_GAGNER } from './reglages';
 import { applique } from './regles';
 import type { Action, Etat } from './types';
 
@@ -122,17 +122,20 @@ export class Meneur {
       total,
       visible,
     });
-    const t = e.phase.t;
+    const p = e.phase;
+    const { t } = p;
     this.echeance =
       t === 'jeu' || t === 'caribou' || t === 'cible'
         ? pose({ t: 'temps' }, e.tempsMs, true)
         : t === 'decompte'
           ? pose({ t: 'suite' }, DUREE_DECOMPTE_MS, false)
-          : t === 'perdu' && this.o.enchaine
-            ? pose({ t: 'suite' }, AUTO_PERDU_MS, false)
-            : t === 'victoire' && this.o.enchaine
-              ? pose({ t: 'suite' }, AUTO_VICTOIRE_MS, false)
-              : null;
+          : p.t === 'remise'
+            ? pose({ t: 'suite' }, dureeRemiseMs(p.touches.length, p.soulage), false)
+            : t === 'perdu' && this.o.enchaine
+              ? pose({ t: 'suite' }, AUTO_PERDU_MS, false)
+              : t === 'victoire' && this.o.enchaine
+                ? pose({ t: 'suite' }, AUTO_VICTOIRE_MS, false)
+                : null;
     this.arme();
   }
 }

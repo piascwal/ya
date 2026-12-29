@@ -1,4 +1,5 @@
-import { nomMalus, NOMS_COUPS, VICTOIRES_POUR_GAGNER } from '../jeu/reglages';
+import { instantSoulage, nomMalus, NOMS_COUPS, VICTOIRES_POUR_GAGNER } from '../jeu/reglages';
+import { phrasesRemise } from '../jeu/phrases';
 import { actifs, coteAttendu } from '../jeu/regles';
 import type { Session } from '../jeu/session';
 import type { Etat, Phase } from '../jeu/types';
@@ -173,6 +174,30 @@ export function classement(e: Etat): HTMLElement {
   );
 }
 
+function titreRemise(s: Session, p: PhaseDe<'remise'>): string {
+  if (s.moi === p.vainqueur) return 'Tu régales';
+  if (s.moi !== null && p.touches.includes(s.moi)) return 'Cadeau pour toi';
+  return p.touches.length > 1 ? 'Cadeau pour tous' : `Cadeau pour ${s.etat.joueurs[p.touches[0]!]!.nom}`;
+}
+
+/** Tous les appareils voient la même scène ; le titre dit à chacun ce qui lui arrive. */
+function remise(s: Session, p: PhaseDe<'remise'>): HTMLElement {
+  const { cadeau, soulage } = phrasesRemise(s.etat, p);
+  const apres = `animation-delay:${instantSoulage(p.touches.length)}ms`;
+  return h(
+    'section',
+    { class: 'ecran remise' },
+    h(
+      'div',
+      { class: 'verdict discret' },
+      h('h1', {}, titreRemise(s, p)),
+      h('p', {}, cadeau),
+      p.soulage ? h('p', { style: apres }, soulage) : null,
+    ),
+    zone(),
+  );
+}
+
 function bilan(s: Session): HTMLElement {
   const seuls = s.etat.joueurs.filter((j) => !j.absent).length < 2;
   const bouton = principal('Manche suivante', () => s.agis({ t: 'suite' }));
@@ -216,6 +241,8 @@ export function ecranVerdict(s: Session, retour: () => void): HTMLElement | null
       return victoire(s, p);
     case 'malus':
       return malus(s, p);
+    case 'remise':
+      return remise(s, p);
     case 'bilan':
       return bilan(s);
     case 'fin':
