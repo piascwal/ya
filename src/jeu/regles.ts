@@ -150,6 +150,9 @@ function mancheSuivante(e: Etat, vainqueur: number): Partial<Etat> | null {
   return { ...relance(courant), joueurs, sens: 1, manche: e.manche + 1, phase: { t: 'decompte' } };
 }
 
+const penalise = (e: Etat, vise: (i: number) => boolean): Joueur[] =>
+  e.joueurs.map((j, i) => (vise(i) ? { ...j, malus: j.malus + 1 } : j));
+
 function suite(e: Etat, pourGagner: number): Partial<Etat> | null {
   const p = e.phase;
   if (p.t === 'decompte') return { phase: { t: 'jeu' } };
@@ -158,8 +161,10 @@ function suite(e: Etat, pourGagner: number): Partial<Etat> | null {
   if (p.t !== 'victoire') return null;
   const gagnant = e.joueurs[p.vainqueur]!;
   if (gagnant.victoires >= pourGagner) return { phase: { t: 'fin', vainqueur: p.vainqueur } };
-  const distribue = e.regles.malus && !gagnant.absent;
-  return { phase: { t: distribue ? 'malus' : 'bilan', vainqueur: p.vainqueur } };
+  const bilan: Partial<Etat> = { phase: { t: 'bilan', vainqueur: p.vainqueur } };
+  if (!e.regles.malus || gagnant.absent) return bilan;
+  if (!e.regles.malusTous) return { phase: { t: 'malus', vainqueur: p.vainqueur } };
+  return { ...bilan, joueurs: penalise(e, (i) => i !== p.vainqueur && !e.joueurs[i]!.absent) };
 }
 
 export const enManche = (e: Etat): boolean =>
@@ -192,7 +197,7 @@ function changement(e: Etat, a: Action, pourGagner: number): Partial<Etat> | nul
     case 'malus':
       if (p.t !== 'malus' || a.qui === p.vainqueur || !e.joueurs[a.qui]) return null;
       return {
-        joueurs: e.joueurs.map((j, i) => (i === a.qui ? { ...j, malus: j.malus + 1 } : j)),
+        joueurs: penalise(e, (i) => i === a.qui),
         phase: { t: 'bilan', vainqueur: p.vainqueur },
       };
     case 'suite':

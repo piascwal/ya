@@ -1,7 +1,7 @@
 import { nomMalus, NOMS_COUPS, VICTOIRES_POUR_GAGNER } from '../jeu/reglages';
 import { actifs, coteAttendu } from '../jeu/regles';
 import type { Session } from '../jeu/session';
-import type { Etat, Phase } from '../jeu/types';
+import type { Etat, Joueur, Phase } from '../jeu/types';
 import { portrait } from '../scene/glyphes';
 import { choixJoueur, ouvreFeuille, principal, second, zone, type Candidat } from './composants';
 import { h } from './dom';
@@ -156,7 +156,9 @@ function points(victoires: number): HTMLElement {
   );
 }
 
-export function classement(e: Etat): HTMLElement {
+/** Les scores ; si `donneur` vient de donner un malus à tous les autres, il s'abat sur chacun. */
+export function classement(e: Etat, donneur: number | null = null): HTMLElement {
+  const frappe = (j: Joueur): boolean => donneur !== null && j !== e.joueurs[donneur] && !j.absent;
   const rangs = [...e.joueurs].sort((a, b) => b.victoires - a.victoires);
   return h(
     'ol',
@@ -166,22 +168,35 @@ export function classement(e: Etat): HTMLElement {
         'li',
         { style: `--rang:${i}` },
         portrait(j.look, 50),
-        h('span', {}, j.nom, j.malus ? h('small', {}, nomMalus(j.malus)) : null),
+        h(
+          'span',
+          {},
+          j.nom,
+          j.malus ? h('small', { class: frappe(j) ? 'frappe' : '' }, nomMalus(j.malus)) : null,
+        ),
         points(j.victoires),
       ),
     ),
   );
 }
 
-function bilan(s: Session): HTMLElement {
+function bilan(s: Session, p: PhaseDe<'bilan'>): HTMLElement {
+  const { regles, joueurs, manche } = s.etat;
+  const gagnant = joueurs[p.vainqueur]!;
+  const pourTous = regles.malus && regles.malusTous && !gagnant.absent;
   const seuls = s.etat.joueurs.filter((j) => !j.absent).length < 2;
   const bouton = principal('Manche suivante', () => s.agis({ t: 'suite' }));
   bouton.disabled = seuls;
   return h(
     'section',
     { class: 'ecran' },
-    h('div', { class: 'verdict discret' }, h('h1', {}, `Manche ${s.etat.manche}`)),
-    classement(s.etat),
+    h(
+      'div',
+      { class: 'verdict discret' },
+      h('h1', {}, `Manche ${manche}`),
+      pourTous ? h('p', {}, `${gagnant.nom} donne un malus à tous les autres`) : null,
+    ),
+    classement(s.etat, pourTous ? p.vainqueur : null),
     s.arbitre ? h('div', { class: 'pied' }, bouton) : null,
   );
 }
@@ -217,7 +232,7 @@ export function ecranVerdict(s: Session, retour: () => void): HTMLElement | null
     case 'malus':
       return malus(s, p);
     case 'bilan':
-      return bilan(s);
+      return bilan(s, p);
     case 'fin':
       return fin(s, p, retour);
     default:

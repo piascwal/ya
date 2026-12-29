@@ -314,6 +314,15 @@
   font-weight: 600;
   text-transform: none;
 }
+.classement .frappe {
+  justify-self: start;
+  width: fit-content;
+  padding: 0 7px;
+  background: var(--caribou);
+  color: var(--encre);
+  animation: tampon 0.35s var(--ressort) both;
+  animation-delay: calc(0.45s + var(--rang) * 90ms);
+}
 .points {
   display: flex;
   gap: 4px;

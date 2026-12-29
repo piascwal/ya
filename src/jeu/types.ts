@@ -24,6 +24,8 @@ export interface Regles {
   bonCote: boolean;
   yaApresCaribou: boolean;
   malus: boolean;
+  /** le malus va à tous les autres joueurs, pas à un seul choisi par le gagnant */
+  malusTous: boolean;
 }
 
 export type Cause =

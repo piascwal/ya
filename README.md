@@ -19,7 +19,8 @@ La balle tourne. Celui qui l'a joue un coup avant la fin du temps, et mime le ge
 | **Caribou**      | à qui l'on veut, une fois que les deux voisins ont collé leur main sur sa tête ; ensuite, que des Ya |
 
 Une faute ou un retard élimine de la manche. Le dernier debout marque un point et donne un malus
-(flou, secousses, touches mélangées). Six manches gagnées font la partie. **NON** : la table élimine un tricheur.
+à tous les autres (flou, secousses, touches mélangées), ou à un seul joueur de son choix selon le réglage. Le tour dure
+2 secondes par défaut, réglable. Six manches gagnées font la partie. **NON** : la table élimine un tricheur.
 
 **Sur son propre appareil, on peut jouer à tout moment, et jouer hors de son tour fait perdre.** L'hôte juge
 sur ce que le joueur voyait en touchant (`src/jeu/arbitrage.ts`), pas sur l'ordre d'arrivée des messages. Au Caribou,

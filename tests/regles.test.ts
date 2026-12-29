@@ -86,8 +86,8 @@ describe('caribou', () => {
 });
 
 describe('manches', () => {
-  it('le dernier survivant gagne, donne un malus, et relance', () => {
-    let e = joue(lancee(2), { t: 'temps' }, suite);
+  it('le dernier survivant gagne, donne un malus au joueur choisi, et relance', () => {
+    let e = joue(lancee(2, { malusTous: false }), { t: 'temps' }, suite);
     expect(e.phase).toEqual({ t: 'victoire', vainqueur: 0 });
     expect(e.joueurs[0]!.victoires).toBe(1);
     e = joue(e, suite, { t: 'malus', qui: 0 });
@@ -95,6 +95,20 @@ describe('manches', () => {
     e = joue(e, { t: 'malus', qui: 1 }, suite);
     expect(e).toMatchObject({ manche: 2, courant: 0, phase: { t: 'decompte' } });
     expect(e.joueurs[1]).toMatchObject({ malus: 1, elimine: false });
+  });
+  it('le gagnant donne un malus à tous les autres, sauf aux absents', () => {
+    let e = depart(joue(lancee(4), { t: 'horsTour', qui: 2, joue: null }, suite), 3);
+    while (e.phase.t !== 'bilan') e = joue(e, { t: 'temps' }, suite);
+    const { vainqueur } = e.phase;
+    expect(e.joueurs.map((j) => j.malus)).toEqual(
+      [0, 1, 2, 3].map((i) => (i === vainqueur || i === 3 ? 0 : 1)),
+    );
+    expect(joue(e, suite).phase.t).toBe('decompte');
+  });
+  it('sans malus, personne n’en reçoit', () => {
+    const e = joue(lancee(2, { malus: false }), { t: 'temps' }, suite, suite);
+    expect(e.phase.t).toBe('bilan');
+    expect(e.joueurs.every((j) => j.malus === 0)).toBe(true);
   });
   it('la partie finit au nombre de victoires voulu', () => {
     const e = joue(lancee(2), { t: 'temps' }, suite);
@@ -120,7 +134,7 @@ describe('réseau', () => {
   it('un nouvel arrivant joue à la manche suivante', () => {
     let e = arrivee(lancee(2), null, { nom: 'X', look: 1 });
     expect(e.joueurs[2]!.elimine).toBe(true);
-    e = joue(e, { t: 'temps' }, suite, suite, { t: 'malus', qui: 1 }, suite);
+    e = joue(e, { t: 'temps' }, suite, suite, suite);
     expect(e.joueurs[2]!.elimine).toBe(false);
   });
 });

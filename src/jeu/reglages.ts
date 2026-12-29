@@ -7,7 +7,7 @@ export const VICTOIRES_POUR_GAGNER = 6;
 export const NOM_MAX = 14;
 
 const TEMPS_MAX_S = 15;
-export const TEMPS_DEFAUT_MS = 5000;
+export const TEMPS_DEFAUT_MS = 2000;
 export const PALIERS_TEMPS_MS = [
   250,
   500,
@@ -21,6 +21,7 @@ export const REGLES_DEFAUT: Regles = {
   bonCote: true,
   yaApresCaribou: true,
   malus: true,
+  malusTous: true,
 };
 
 export const LIBELLES_REGLES: Record<keyof Regles, string> = {
@@ -28,7 +29,8 @@ export const LIBELLES_REGLES: Record<keyof Regles, string> = {
   doumeSurDoume: 'Jamais Doumé sur Doumé',
   ouzbebSurDoume: 'Jamais Ouzbeb sur Doumé',
   yaApresCaribou: 'Après Caribou, que Ya',
-  malus: 'Malus au choix du gagnant',
+  malus: 'Le gagnant donne un malus',
+  malusTous: 'Malus à tous les autres',
 };
 
 export const NOMS_COUPS: Record<Coup, string> = {

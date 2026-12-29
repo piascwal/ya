@@ -7,7 +7,7 @@ import {
   TEMPS_DEFAUT_MS,
 } from '../jeu/reglages';
 import type { Regles } from '../jeu/types';
-import { garde, lis } from '../moteur/stockage';
+import { estBooleen, garde, lis } from '../moteur/stockage';
 import { lookRobot, NB_LOOKS } from '../scene/looks';
 
 export interface Profil {
@@ -37,10 +37,9 @@ const estEquipe = (v: unknown): v is Profil[] =>
   v.length <= JOUEURS_MAX &&
   v.every(estProfil) &&
   v.some((p) => !p.robot);
-const sontRegles = (v: unknown): v is Regles =>
-  typeof v === 'object' &&
-  v !== null &&
-  Object.keys(REGLES_DEFAUT).every((c) => typeof (v as Record<string, unknown>)[c] === 'boolean');
+/** Une règle ajoutée depuis la dernière visite manque dans ce qui est gardé : elle prend sa valeur par défaut. */
+const sontRegles = (v: unknown): v is Partial<Regles> =>
+  typeof v === 'object' && v !== null && Object.values(v).every(estBooleen);
 const estTemps = (v: unknown): v is number => PALIERS_TEMPS_MS.includes(v as number);
 
 /** À la première ouverture, on peut jouer tout de suite, même seul. */
@@ -49,17 +48,22 @@ const EQUIPE_DEFAUT: Profil[] = [
   ...['Bip', 'Zap', 'Boulon'].map((nom, i) => ({ nom, look: lookRobot(i), robot: true })),
 ];
 
+/** Avant la 2.4.0, 5 s était la valeur par défaut, gardée sans que personne ne l'ait choisie. */
+const ANCIEN_TEMPS_DEFAUT_MS = 5000;
+const ancienTemps = lis('temps', TEMPS_DEFAUT_MS, estTemps);
+const tempsInitial = ancienTemps === ANCIEN_TEMPS_DEFAUT_MS ? TEMPS_DEFAUT_MS : ancienTemps;
+
 /** Réglages choisis, retrouvés à la prochaine ouverture. */
 export const prefs = {
   equipe: lis('equipe', EQUIPE_DEFAUT, estEquipe),
-  regles: lis('regles', { ...REGLES_DEFAUT }, sontRegles),
-  tempsMs: lis('temps', TEMPS_DEFAUT_MS, estTemps),
+  regles: { ...REGLES_DEFAUT, ...lis<Partial<Regles>>('regles', {}, sontRegles) },
+  tempsMs: lis('tempsTour', tempsInitial, estTemps),
   moi: lis('moi', { nom: '', look: lookHasard() }, estProfil),
 };
 
 export function gardePrefs(): void {
   garde('equipe', prefs.equipe);
   garde('regles', prefs.regles);
-  garde('temps', prefs.tempsMs);
+  garde('tempsTour', prefs.tempsMs);
   garde('moi', prefs.moi);
 }

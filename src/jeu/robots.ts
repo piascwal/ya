@@ -1,4 +1,5 @@
 import type { Meneur } from './meneur';
+import { MALUS_MELANGE } from './reglages';
 import { actifs, coteAttendu } from './regles';
 import { actionRobot } from './robot';
 import type { Action, Cote, Etat } from './types';
@@ -35,6 +36,7 @@ const PART_MIN = 0.35;
 const PART_MAX = 0.9;
 /** Chances de se tromper à chaque coup. */
 const FAUTE = 0.07;
+/** Au-delà du dernier palier, un malus de plus ne gêne pas davantage. */
 const FAUTE_PAR_MALUS = 0.04;
 /** Quand il ne reste que des robots, ils vont vite et se trompent beaucoup : la table n'attend pas. */
 const FAUTE_ENTRE_ROBOTS = 0.35;
@@ -74,7 +76,8 @@ export function decide(e: Etat, hasard = Math.random): { action: Action; delaiMs
   }
   if (p.t !== 'jeu' || !robot(e.courant)) return null;
 
-  const risque = entreRobots ? FAUTE_ENTRE_ROBOTS : FAUTE + FAUTE_PAR_MALUS * e.joueurs[e.courant]!.malus;
+  const gene = Math.min(e.joueurs[e.courant]!.malus, MALUS_MELANGE);
+  const risque = entreRobots ? FAUTE_ENTRE_ROBOTS : FAUTE + FAUTE_PAR_MALUS * gene;
   if (e.premier || hasard() >= risque) {
     const action = actionRobot(e, null, hasard);
     return action && { action, delaiMs };
