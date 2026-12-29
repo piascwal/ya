@@ -74,6 +74,24 @@ export const bruits = {
       son.note({ de: f, a: f * 0.94, duree: 0.26, type: 'sawtooth', force: 0.15, retard: 0.25 + i * 0.2 }),
     );
   },
+  /** les cadeaux partent */
+  offre: () => {
+    son.souffle(400, 2600, 0.5, 0.3);
+    [523, 659, 784].forEach((f, i) => son.note({ de: f, duree: 0.14, force: 0.18, retard: 0.1 + i * 0.09 }));
+  },
+  /** un cadeau s'écrase sur une tête, et le trombone se moque */
+  cadeau: () => {
+    son.souffle(1800, 300, 0.12, 0.6);
+    son.note({ de: 180, a: 50, duree: 0.25, type: 'sine', force: 0.8 });
+    son.note({ de: 311, a: 208, duree: 0.45, type: 'sawtooth', force: 0.13, retard: 0.16 });
+  },
+  /** une étoile de moins : ça s'envole */
+  soulage: () => {
+    son.note({ de: 420, a: 1500, duree: 0.5, type: 'sine', force: 0.35 });
+    [1047, 1319, 1568].forEach((f, i) =>
+      son.note({ de: f, duree: 0.2, type: 'sine', force: 0.2, retard: 0.3 + i * 0.08 }),
+    );
+  },
   victoire: () =>
     [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) =>
       son.note({ de: f, duree: i === 6 ? 0.6 : 0.16, type: 'square', force: 0.16, retard: i * 0.1 }),

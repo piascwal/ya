@@ -92,7 +92,9 @@ describe('manches', () => {
     expect(e.joueurs[0]!.victoires).toBe(1);
     e = joue(e, suite, { t: 'malus', qui: 0 });
     expect(e.phase.t).toBe('malus');
-    e = joue(e, { t: 'malus', qui: 1 }, suite);
+    e = joue(e, { t: 'malus', qui: 1 });
+    expect(e.phase).toEqual({ t: 'remise', vainqueur: 0, touches: [1], soulage: false });
+    e = joue(e, suite, suite);
     expect(e).toMatchObject({ manche: 2, courant: 0, phase: { t: 'decompte' } });
     expect(e.joueurs[1]).toMatchObject({ malus: 1, elimine: false });
   });
@@ -105,6 +107,23 @@ describe('manches', () => {
     );
     expect(joue(e, suite).phase.t).toBe('decompte');
   });
+  it.each([true, false])(
+    'le gagnant perd un de ses malus, sans passer sous zéro (à tous : %s)',
+    (malusTous) => {
+      const depart = partie(2, { malusTous });
+      depart.joueurs[0]!.malus = 1;
+      const manche = (e: Etat): Etat => {
+        const fin = joue(e, suite, coup('ya', 'G'), { t: 'temps' }, suite, suite);
+        return malusTous ? fin : joue(fin, { t: 'malus', qui: 1 });
+      };
+      let e = manche(depart);
+      expect(e.phase).toMatchObject({ t: 'remise', touches: [1], soulage: true });
+      expect(e.joueurs.map((j) => j.malus)).toEqual([0, 1]);
+      e = manche(joue(e, suite, suite));
+      expect(e.phase).toMatchObject({ t: 'remise', soulage: false });
+      expect(e.joueurs.map((j) => j.malus)).toEqual([0, 2]);
+    },
+  );
   it('sans malus, personne n’en reçoit', () => {
     const e = joue(lancee(2, { malus: false }), { t: 'temps' }, suite, suite);
     expect(e.phase.t).toBe('bilan');
@@ -134,7 +153,7 @@ describe('réseau', () => {
   it('un nouvel arrivant joue à la manche suivante', () => {
     let e = arrivee(lancee(2), null, { nom: 'X', look: 1 });
     expect(e.joueurs[2]!.elimine).toBe(true);
-    e = joue(e, { t: 'temps' }, suite, suite, suite);
+    e = joue(e, { t: 'temps' }, suite, suite, suite, suite);
     expect(e.joueurs[2]!.elimine).toBe(false);
   });
 });

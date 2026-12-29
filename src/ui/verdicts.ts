@@ -1,7 +1,8 @@
-import { nomMalus, NOMS_COUPS, VICTOIRES_POUR_GAGNER } from '../jeu/reglages';
+import { instantSoulage, nomMalus, NOMS_COUPS, VICTOIRES_POUR_GAGNER } from '../jeu/reglages';
+import { phrasesRemise } from '../jeu/phrases';
 import { actifs, coteAttendu } from '../jeu/regles';
 import type { Session } from '../jeu/session';
-import type { Etat, Joueur, Phase } from '../jeu/types';
+import type { Etat, Phase } from '../jeu/types';
 import { portrait } from '../scene/glyphes';
 import { choixJoueur, ouvreFeuille, principal, second, zone, type Candidat } from './composants';
 import { h } from './dom';
@@ -156,9 +157,7 @@ function points(victoires: number): HTMLElement {
   );
 }
 
-/** Les scores ; si `donneur` vient de donner un malus à tous les autres, il s'abat sur chacun. */
-export function classement(e: Etat, donneur: number | null = null): HTMLElement {
-  const frappe = (j: Joueur): boolean => donneur !== null && j !== e.joueurs[donneur] && !j.absent;
+export function classement(e: Etat): HTMLElement {
   const rangs = [...e.joueurs].sort((a, b) => b.victoires - a.victoires);
   return h(
     'ol',
@@ -168,35 +167,46 @@ export function classement(e: Etat, donneur: number | null = null): HTMLElement 
         'li',
         { style: `--rang:${i}` },
         portrait(j.look, 50),
-        h(
-          'span',
-          {},
-          j.nom,
-          j.malus ? h('small', { class: frappe(j) ? 'frappe' : '' }, nomMalus(j.malus)) : null,
-        ),
+        h('span', {}, j.nom, j.malus ? h('small', {}, nomMalus(j.malus)) : null),
         points(j.victoires),
       ),
     ),
   );
 }
 
-function bilan(s: Session, p: PhaseDe<'bilan'>): HTMLElement {
-  const { regles, joueurs, manche } = s.etat;
-  const gagnant = joueurs[p.vainqueur]!;
-  const pourTous = regles.malus && regles.malusTous && !gagnant.absent;
+function titreRemise(s: Session, p: PhaseDe<'remise'>): string {
+  if (s.moi === p.vainqueur) return 'Tu régales';
+  if (s.moi !== null && p.touches.includes(s.moi)) return 'Cadeau pour toi';
+  return p.touches.length > 1 ? 'Cadeau pour tous' : `Cadeau pour ${s.etat.joueurs[p.touches[0]!]!.nom}`;
+}
+
+/** Tous les appareils voient la même scène ; le titre dit à chacun ce qui lui arrive. */
+function remise(s: Session, p: PhaseDe<'remise'>): HTMLElement {
+  const { cadeau, soulage } = phrasesRemise(s.etat, p);
+  const apres = `animation-delay:${instantSoulage(p.touches.length)}ms`;
+  return h(
+    'section',
+    { class: 'ecran remise' },
+    h(
+      'div',
+      { class: 'verdict discret' },
+      h('h1', {}, titreRemise(s, p)),
+      h('p', {}, cadeau),
+      p.soulage ? h('p', { style: apres }, soulage) : null,
+    ),
+    zone(),
+  );
+}
+
+function bilan(s: Session): HTMLElement {
   const seuls = s.etat.joueurs.filter((j) => !j.absent).length < 2;
   const bouton = principal('Manche suivante', () => s.agis({ t: 'suite' }));
   bouton.disabled = seuls;
   return h(
     'section',
     { class: 'ecran' },
-    h(
-      'div',
-      { class: 'verdict discret' },
-      h('h1', {}, `Manche ${manche}`),
-      pourTous ? h('p', {}, `${gagnant.nom} donne un malus à tous les autres`) : null,
-    ),
-    classement(s.etat, pourTous ? p.vainqueur : null),
+    h('div', { class: 'verdict discret' }, h('h1', {}, `Manche ${s.etat.manche}`)),
+    classement(s.etat),
     s.arbitre ? h('div', { class: 'pied' }, bouton) : null,
   );
 }
@@ -231,8 +241,10 @@ export function ecranVerdict(s: Session, retour: () => void): HTMLElement | null
       return victoire(s, p);
     case 'malus':
       return malus(s, p);
+    case 'remise':
+      return remise(s, p);
     case 'bilan':
-      return bilan(s, p);
+      return bilan(s);
     case 'fin':
       return fin(s, p, retour);
     default:

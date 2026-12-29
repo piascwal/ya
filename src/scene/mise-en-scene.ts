@@ -5,6 +5,7 @@ import { JOIE, KO, mainSurTete, poseElan, poseGeste, PRET, REPOS } from './poses
 import { Bois } from './bois';
 import type { Flanc } from './membres';
 import type { Scene } from './scene';
+import { Remise } from './remise';
 import { Sceau } from './sceau';
 import { Vedette } from './vedette';
 
@@ -104,8 +105,17 @@ function vedettes(e: Etat): Vedette | null {
   return null;
 }
 
-/** Joue à l'écran le passage d'un état du jeu au suivant. `centre` : le siège à garder en bas. */
-export function presente(scene: Scene, avant: Etat | null, e: Etat, centre: number): void {
+/**
+ * Joue à l'écran le passage d'un état du jeu au suivant. `centre` : le siège à garder en bas ;
+ * `moi` : le joueur de cet appareil, s'il n'est pas partagé.
+ */
+export function presente(
+  scene: Scene,
+  avant: Etat | null,
+  e: Etat,
+  centre: number,
+  moi: number | null = null,
+): void {
   const p = e.phase;
   const table = p.t === 'jeu' || p.t === 'caribou' || p.t === 'cible' || p.t === 'decompte';
   scene.peuple(e.joueurs);
@@ -116,6 +126,7 @@ export function presente(scene: Scene, avant: Etat | null, e: Etat, centre: numb
   scene.regarde(centre, nouveauVol && !retard ? DUREE_VOL_MS[e.vol!.coup] * 1.25 : 380, retard);
   if (avant?.phase.t !== p.t) {
     scene.vedette = vedettes(e);
+    scene.remise = p.t === 'remise' ? new Remise(e, p, moi) : null;
     scene.fond.rayons = p.t === 'victoire' || p.t === 'fin';
   } else if (p.t === 'perdu' && avant.phase !== p) scene.vedette = vedettes(e);
   scene.cibles = p.t === 'cible' ? e.joueurs.flatMap((j, i) => (j.elimine ? [] : [i])) : [];

@@ -52,6 +52,8 @@ export type Phase =
   | { t: 'perdu'; qui: number[]; cause: Cause; joue: CoupJoue | null; phrase: string }
   | { t: 'victoire'; vainqueur: number }
   | { t: 'malus'; vainqueur: number }
+  /** le malus tombe sur `touches` ; `soulage` : le gagnant en perd un */
+  | { t: 'remise'; vainqueur: number; touches: number[]; soulage: boolean }
   | { t: 'bilan'; vainqueur: number }
   | { t: 'fin'; vainqueur: number };
 

@@ -123,7 +123,7 @@ class Partie {
     if (avant?.phase !== e.phase || e.phase.t === 'jeu') this.ecran(e);
     const { scene } = this.nav;
     scene.chrono = () => this.pouls.part();
-    presente(scene, avant, e, this.centre);
+    presente(scene, avant, e, this.centre, this.s.moi);
     sonne(scene, avant, e);
     this.arme();
   }
@@ -136,7 +136,11 @@ class Partie {
     if (verdict) {
       nav.affiche(verdict, this.fin);
       nav.scene.inonde(
-        e.phase.t === 'perdu' ? ENCRE : e.phase.t === 'malus' ? COULEURS.caribou : COULEURS.ouzbeb,
+        e.phase.t === 'perdu'
+          ? ENCRE
+          : e.phase.t === 'malus' || e.phase.t === 'remise'
+            ? COULEURS.caribou
+            : COULEURS.ouzbeb,
       );
       return;
     }

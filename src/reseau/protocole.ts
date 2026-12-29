@@ -130,6 +130,11 @@ function phase(v: unknown, n: number): Phase | null {
     case 'bilan':
     case 'fin':
       return siege(p.vainqueur) ? { t: p.t, vainqueur: p.vainqueur } : null;
+    case 'remise': {
+      const touches = tous(p.touches, (x) => (siege(x) ? x : null));
+      if (!siege(p.vainqueur) || !touches?.length) return null;
+      return { t: 'remise', vainqueur: p.vainqueur, touches, soulage: p.soulage === true };
+    }
     case 'cible':
       return siege(p.lanceur) ? { t: 'cible', lanceur: p.lanceur } : null;
     case 'caribou': {

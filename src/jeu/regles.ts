@@ -150,13 +150,21 @@ function mancheSuivante(e: Etat, vainqueur: number): Partial<Etat> | null {
   return { ...relance(courant), joueurs, sens: 1, manche: e.manche + 1, phase: { t: 'decompte' } };
 }
 
-const penalise = (e: Etat, vise: (i: number) => boolean): Joueur[] =>
-  e.joueurs.map((j, i) => (vise(i) ? { ...j, malus: j.malus + 1 } : j));
+/** Chaque joueur visé prend un malus, et le gagnant de la manche en perd un. */
+function remet(e: Etat, vainqueur: number, touches: number[]): Partial<Etat> {
+  const soulage = e.joueurs[vainqueur]!.malus > 0;
+  const ecart = (i: number): number => (touches.includes(i) ? 1 : i === vainqueur && soulage ? -1 : 0);
+  return {
+    joueurs: e.joueurs.map((j, i) => (ecart(i) ? { ...j, malus: j.malus + ecart(i) } : j)),
+    phase: { t: 'remise', vainqueur, touches, soulage },
+  };
+}
 
 function suite(e: Etat, pourGagner: number): Partial<Etat> | null {
   const p = e.phase;
   if (p.t === 'decompte') return { phase: { t: 'jeu' } };
   if (p.t === 'perdu') return elimine(e, p.qui);
+  if (p.t === 'remise') return { phase: { t: 'bilan', vainqueur: p.vainqueur } };
   if (p.t === 'bilan') return mancheSuivante(e, p.vainqueur);
   if (p.t !== 'victoire') return null;
   const gagnant = e.joueurs[p.vainqueur]!;
@@ -164,7 +172,8 @@ function suite(e: Etat, pourGagner: number): Partial<Etat> | null {
   const bilan: Partial<Etat> = { phase: { t: 'bilan', vainqueur: p.vainqueur } };
   if (!e.regles.malus || gagnant.absent) return bilan;
   if (!e.regles.malusTous) return { phase: { t: 'malus', vainqueur: p.vainqueur } };
-  return { ...bilan, joueurs: penalise(e, (i) => i !== p.vainqueur && !e.joueurs[i]!.absent) };
+  const autres = e.joueurs.flatMap((j, i) => (i === p.vainqueur || j.absent ? [] : [i]));
+  return autres.length ? remet(e, p.vainqueur, autres) : bilan;
 }
 
 export const enManche = (e: Etat): boolean =>
@@ -196,10 +205,7 @@ function changement(e: Etat, a: Action, pourGagner: number): Partial<Etat> | nul
       return p.t === 'perdu' && estActif(e, a.qui) ? perd(e, [a.qui], 'conteste') : null;
     case 'malus':
       if (p.t !== 'malus' || a.qui === p.vainqueur || !e.joueurs[a.qui]) return null;
-      return {
-        joueurs: penalise(e, (i) => i === a.qui),
-        phase: { t: 'bilan', vainqueur: p.vainqueur },
-      };
+      return remet(e, p.vainqueur, [a.qui]);
     case 'suite':
       return suite(e, pourGagner);
   }

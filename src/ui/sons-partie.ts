@@ -23,6 +23,13 @@ export function sonne(scene: Scene, avant: Etat | null, e: Etat): void {
       bruits.esprit();
       vibre([60, 500, 40, 30, 200]);
     };
+  } else if (p.t === 'remise') {
+    bruits.offre();
+    scene.surRemise = (c) => {
+      if (c.type === 'soulage') bruits.soulage();
+      else bruits.cadeau();
+      if (c.moi) vibre(c.type === 'soulage' ? [20, 40, 20] : [90, 40, 140]);
+    };
   } else if (p.t === 'perdu') {
     bruits.chute();
     scene.surImpact = () => {

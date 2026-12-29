@@ -56,6 +56,20 @@ export const DUREE_APPEL_CARIBOU_MS = 600;
 /** La seconde main se pose, l'esprit du caribou jaillit : tout cela avant que le lanceur ne choisisse. */
 export const DUREE_SCELLE_MS = 3500;
 
+/** Remise des malus : les cadeaux tombent l'un après l'autre, puis le gagnant perd un des siens. */
+const PREMIER_CADEAU_MS = 1400;
+const ECART_CADEAUX_MS = 300;
+const CADEAUX_MAX_MS = 1200;
+export const FRAPPE_CADEAU_MS = 200;
+const AVANT_SOULAGE_MS = 1700;
+const FIN_REMISE_MS = 2400;
+export const chuteCadeau = (rang: number, nombre: number): number =>
+  PREMIER_CADEAU_MS + rang * Math.min(ECART_CADEAUX_MS, CADEAUX_MAX_MS / nombre);
+export const instantSoulage = (nombre: number): number =>
+  chuteCadeau(nombre - 1, nombre) + FRAPPE_CADEAU_MS + AVANT_SOULAGE_MS;
+export const dureeRemiseMs = (nombre: number, soulage: boolean): number =>
+  (soulage ? instantSoulage(nombre) : chuteCadeau(nombre - 1, nombre)) + FIN_REMISE_MS;
+
 /** Temps d'animation avant que le chronomètre du tour ne parte. */
 export function preambuleMs(e: Etat): number {
   switch (e.phase.t) {

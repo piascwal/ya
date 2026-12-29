@@ -11,6 +11,7 @@ import { COULEURS, ENCRE, PAPIER } from './palette';
 import { Particules } from './particules';
 import { Piste } from './piste';
 import { ESQUIVE } from './poses';
+import type { Choc, Remise } from './remise';
 import type { Sceau } from './sceau';
 import type { Vedette } from './vedette';
 
@@ -40,6 +41,8 @@ export class Scene {
   vedette: Vedette | null = null;
   /** le gros plan du Caribou, par-dessus la table */
   sceau: Sceau | null = null;
+  /** la remise des malus, entre deux manches */
+  remise: Remise | null = null;
   /** les voisins venus coller leurs mains sur la tête du lanceur d'un Caribou */
   bois: Bois | null = null;
   /** personnages désignables, marqués d'une flèche */
@@ -49,6 +52,7 @@ export class Scene {
   surImpact: () => void = () => {};
   surContact: () => void = () => {};
   surScelle: () => void = () => {};
+  surRemise: (c: Choc) => void = () => {};
   /** part du temps écoulée à cet instant, ou null */
   chrono: () => number | null = () => null;
 
@@ -101,14 +105,14 @@ export class Scene {
   /** Repart d'une scène nue : chaque écran n'allume que ce dont il a besoin. */
   vide(zone: HTMLElement | null): void {
     this.zone = zone;
-    this.vedette = this.sceau = this.bois = null;
+    this.vedette = this.sceau = this.bois = this.remise = null;
     this.cibles = [];
     this.chrono = () => null;
     this.fond.rayons = false;
     this.piste.depart = null;
     this.balle.visible = false;
     this.surArrivee = () => {};
-    this.surImpact = this.surContact = this.surScelle = () => {};
+    this.surImpact = this.surContact = this.surScelle = this.surRemise = () => {};
   }
 
   secoue(force: number): void {
@@ -182,12 +186,22 @@ export class Scene {
         this.surImpact();
       }
       this.vedette.dessine(ctx, zone, maintenant);
+    } else if (this.remise && zone) {
+      for (const c of this.remise.avance(dt, zone, maintenant)) this.frappeMalus(c);
+      this.remise.dessine(ctx, zone, maintenant);
     } else if (this.disposition) {
       this.table(this.disposition, dt, maintenant);
       if (this.sceau && zone) this.grosPlan(this.sceau, zone, dt, maintenant);
     }
     this.particules.dessine(ctx);
     ctx.restore();
+  }
+
+  /** Un malus vient de tomber sur quelqu'un, ou de quitter le gagnant. */
+  private frappeMalus(c: Choc): void {
+    if (c.type === 'cadeau') this.secoue(c.moi ? 20 : 9);
+    this.particules.impact(c.x, c.y, c.type === 'cadeau' ? COULEURS.doume : COULEURS.ya, c.taille * 0.5, 18);
+    this.surRemise(c);
   }
 
   private grosPlan(s: Sceau, zone: DOMRect, dt: number, maintenant: number): void {

@@ -1,5 +1,6 @@
 import type { Joueur } from '../jeu/types';
 import type { Acteur } from './acteur';
+import { dessineCouronne } from './etoiles';
 import type { Place } from './disposition';
 import { borne, type Point } from './geometrie';
 import { COULEURS, ENCRE, PAPIER } from './palette';
@@ -25,12 +26,16 @@ export function dessineActeur(ctx: Ctx, a: Acteur, p: Place, j: Joueur, balle: P
   ctx.scale(s, s * souffle);
   const vers = borne((balle.x - p.x) / (p.taille * 4), -1, 1);
   dessineTrace(ctx, a.trace);
+  // pendant un geste en grand, ou des mains sur la tête, la couronne gênerait la lecture
+  const etoiles = j.elimine || a.pose.grand > 0.1 ? 0 : j.malus;
+  dessineCouronne(ctx, etoiles, t, false);
   dessinePerso(ctx, a.look, a.pose, {
     x: borne(-Math.cos(p.angle) * 0.7 + vers * 0.6, -1, 1),
     face: -Math.sin(p.angle),
     humeur: j.elimine ? 'ko' : a.humeur,
     cligne: a.cligne(t),
   });
+  dessineCouronne(ctx, etoiles, t, true);
   ctx.restore();
 }
 
